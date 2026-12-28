@@ -3,6 +3,7 @@ const VORGABEN = {
   woche: 8,        // Aufgaben je Woche und Kind
   weg: 1,          // Punkte je Aufgabe
   fragen: 13,      // Fragen je Aufgabe, 4 bis 16
+  probe: { tage: 14, m: 45, d: 40 }, // Übungsprobe: Abstand in Tagen, Minuten für Mathe und Deutsch
   n1: 80, n2: 50, n3: 10, // Notenbonus
   anlass: 'auto',  // Gruß auf der Startseite: auto, silvester, winter, fasching, fruehling, ostern, sommer, schulanfang, herbst, halloween, advent, weihnachten
   startbild: 'bild/schulweg.webp',

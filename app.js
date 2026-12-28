@@ -36,6 +36,10 @@ function anwenden(st, k, e) {
     st.s[e.s] = b;
     if (e.f && !e.w) fehler(st, e);
   }
+  else if (e.t === 'pr') {
+    const { f, n, z, m, g, b, a, l } = e; st.pr = [...(st.pr || []), { d: e.d, f, n, z, m, g, b, a }].slice(-12); st.prn = { ...st.prn, [f]: n + 1 }; st.prf = '';
+    for (const x of e.x) fehler(st, { o: 0, s: 'p' + f, l, d: e.d, f: x });
+  }
   else if (e.t === 'fweg') st.f = (st.f || []).filter(x => x.i !== e.f);
   else if (e.t === 'p') { st.p = (st.p || 0) + e.n; const d = st.d[e.d] = { ...(st.d[e.d] || {}) }; d.p = (d.p || 0) + e.n; if (e.s) d.g = [...(d.g || []), e.s]; st.log = [{ d: e.d, n: e.n, w: e.w }, ...(st.log || [])].slice(0, 12); if (e.z) st.zp = [...(st.zp || []), `${e.z}:${e.n}`]; }
   else if (e.t === 'm' || e.t === 'r' || e.t === 't' || e.t === 'u') { const d = st.d[e.d] = { ...(st.d[e.d] || {}) }; d[e.t] = (d[e.t] || 0) + 1; }
@@ -203,7 +207,7 @@ function fällig(k, nur, ber, n) {
   return out;
 }
 function wähle(k, n, nur, ber) {
-  const ids = Object.keys(PLAN[k].s).filter(s => !ber || s === ber), out = [], zahl = {}, max = Math.max(2, Math.ceil(n / ids.filter(s => B[s].f === nur).length)), warm = nur ? ids.filter(s => B[s].f === nur).sort((a, b) => gewicht(k, b) - gewicht(k, a))[0] : 'kopf';
+  const ids = Object.keys(PLAN[k].s).filter(s => !B[s].nur && (!ber || s === ber)), out = [], zahl = {}, max = Math.max(2, Math.ceil(n / ids.filter(s => B[s].f === nur).length)), warm = nur ? ids.filter(s => B[s].f === nur).sort((a, b) => gewicht(k, b) - gewicht(k, a))[0] : 'kopf';
   const nimm = s => { out.push(aufgabe(k, s, zahl[s] || 0)); zahl[s] = (zahl[s] || 0) + 1; };
   nimm(warm);
   while (out.length < n) {
@@ -239,11 +243,12 @@ let ac; function kling(gut) { if (LS.get('leise', false)) return; try { ac ??= n
 
 /* ---------- Eine Aufgabe ---------- */
 let akt = null; // {schritte, j, st, ein, versuch, hilfe, ergebnis, fertig}
+const leer = s => s.t === 'num' ? s.f.map(() => '') : s.t === 'col' ? s.rows.map(r => Array(r.length).fill('')) : s.t === 'gross' ? s.w.map(() => false) : s.t === 'order' || s.t === 'silben' ? [] : s.t === 'zeichen' ? { k: [], e: '' } : '';
 const it = () => mis.items[mis.i];
 function lade() { akt = { schritte: gen(it()), j: 0, schlecht: 2 }; schritt(); }
 function schritt() {
   const s = akt.schritte[akt.j]; Object.assign(akt, { st: s, versuch: 0, hilfe: it().w > 1, fertig: null, weg: [], falsch: [], an: 0 });
-  akt.ein = s.t === 'num' ? s.f.map(() => '') : s.t === 'col' ? s.rows.map(r => Array(r.length).fill('')) : s.t === 'gross' ? s.w.map(() => false) : s.t === 'order' ? [] : s.t === 'silben' ? [] : s.t === 'zeichen' ? { k: [], e: '' } : '';
+  akt.ein = leer(s);
   if (s.t === 'col') akt.an = [0, s.rows[0].length - 1];
   if (s.t === 'blitz') akt.phase = 'bereit';
 }
@@ -259,11 +264,12 @@ function richtig(wahl) {
   if (s.t === 'order') return e.map(i => s.tiles[i]).join(s.sep) === s.a;
   if (s.t === 'silben') { const soll = []; let n = 0; for (const t of s.w.split('-').slice(0, -1)) soll.push(n += t.length); return [...e].sort((a, b) => a - b).join() === soll.join(); }
   if (s.t === 'zeichen') { const z = zeichenSoll(s.s); return [...e.k].sort((a, b) => a - b).join() === z.k.join() && e.e === z.e; }
+  if (s.t === 'text') { const z = x => { x = x.trim().replace(/\s+/g, ' ').replace(/[.,!]$/, ''); return s.egal ? x.toLowerCase() : x; }; return s.a.some(x => z(x) === z(e)); }
   if (s.t === 'blitz') { const w = e.trim().split(/\s+/), z = s.w.split(' '); akt.falsch = w.length === z.length ? w.filter((x, i) => x !== z[i]) : ['']; return w.join(' ') === s.w; }
 }
 function voll() {
   const s = akt.st, e = akt.ein;
-  return s.t === 'num' ? e.every(x => x !== '') : s.t === 'col' ? e.flat().some(x => x !== '') : s.t === 'gross' ? e.some(Boolean) : s.t === 'order' ? e.length === s.tiles.length : s.t === 'silben' ? e.length > 0 : s.t === 'zeichen' ? !!e.e : s.t === 'blitz' ? !!e.trim() : false;
+  return s.t === 'num' ? e.every(x => x !== '') : s.t === 'col' ? e.flat().some(x => x !== '') : s.t === 'gross' ? e.some(Boolean) : s.t === 'order' ? e.length === s.tiles.length : s.t === 'silben' ? e.length > 0 : s.t === 'zeichen' ? !!e.e : s.t === 'blitz' || s.t === 'text' ? !!e.trim() : false;
 }
 const LOB = ['Genau!', 'Stark!', 'Das sitzt!', 'Gut überlegt!', 'Richtig!', 'Prima gemacht!'];
 function prüfe(wahl) {
@@ -315,7 +321,7 @@ function taste(z) {
 
 /* ---------- Zeichnen ---------- */
 const pad = () => `<div class="pad">${['1', '2', '3', '4', '5', '<', '6', '7', '8', '9', '0', 'ok'].map(z => z === 'ok' ? `<button class="haupt" data-a="ok" ${voll() ? '' : 'disabled'}>OK</button>` : `<button data-a="z" data-v="${z}" ${z === '<' ? 'aria-label="Löschen"' : ''}>${z === '<' ? '⌫' : z}</button>`).join('')}</div>`;
-const okKnopf = () => `<button class="haupt" data-a="ok" ${voll() ? '' : 'disabled'}>Prüfen</button>`;
+const okKnopf = () => akt.probe ? '' : `<button class="haupt" data-a="ok" ${voll() ? '' : 'disabled'}>Prüfen</button>`;
 function punkte(a, b = 0, feld = 0) { const n = b > 0 ? a + b : a; return `<div class="punkte">${Array.from({ length: Math.max(n, feld) }, (_, i) => `<i class="${i >= n ? 'leer' : b > 0 && i >= a ? 'b' : b < 0 && i >= a + b ? 'x' : ''}"></i>`).join('')}</div>`; }
 // Kleine Aufgabenbilder: Der Inhalt nennt sie als Zeichen, gezeigt wird die Tuschezeichnung dazu.
 const gemalt = (t, alt = '') => t.replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]\uFE0F?/gu, z => `<img class="wort" src="bild/wort/${z.codePointAt(0).toString(16)}.webp" alt="${alt}" draggable="false">`);
@@ -327,7 +333,7 @@ function körper() {
   if (s.punkte) h += punkte(s.punkte, 0, s.punkte > 10 ? 20 : 10);
   if (s.big && !(s.t === 'num' && s.big.endsWith('='))) h += `<div class="gross ${s.big.length > 16 ? 'satz' : ''}">${s.big}</div>`;
   if (s.t === 'pick') {
-    const kl = i => akt.weg.includes(i) ? 'weg' : f && i === s.a ? 'ja' : '';
+    const kl = i => akt.weg.includes(i) ? 'weg' : f && i === s.a ? 'ja' : akt.probe && e === i ? 'an' : '';
     h += `<div class="${s.fire ? 'nacht' : 'opts' + (s.lang ? ' lang' : '') + (s.bild ? ' bild' : '')}">${s.opts.map((o, i) => `<button data-a="wahl" data-v="${i}" class="${kl(i)}" ${akt.weg.includes(i) || f ? 'disabled' : ''}>${s.fire ? knopf(th(it().kid), i) + `<span>${esc(o)}</span>` : s.bild ? gemalt(o, `Bild ${i + 1}`) : esc(o)}</button>`).join('')}</div>`;
   }
   const feld = i => { const x = s.f[i]; return `${x.vor || ''}<button class="feld ${akt.an === i && !f ? 'an' : ''} ${akt.falsch.includes(i) ? 'nein' : ''}" data-a="feld" data-v="${i}" aria-label="Antwortfeld">${e[i] || '&nbsp;'}</button>${x.nach || ''}`; };
@@ -346,6 +352,8 @@ function körper() {
   if (s.t === 'silben') { const w = s.w.replace(/-/g, ''); h += `<div class="zeile wort">${[...w].map((c, i) => `<span>${c}</span>${i < w.length - 1 ? `<button data-a="silbe" data-v="${i + 1}" class="${e.includes(i + 1) ? 'an' : ''}" aria-label="Trennen nach ${w.slice(0, i + 1)}" ${f ? 'disabled' : ''}>${e.includes(i + 1) ? '-' : ''}</button>` : ''}`).join('')}</div>${f ? '' : okKnopf()}`; }
   if (s.t === 'order') h += `<div class="worte ablage">${e.map((t, p) => `<button data-a="zurück" data-v="${p}" class="an" ${f ? 'disabled' : ''}>${s.tiles[t]}</button>`).join('')}</div>${f ? '' : `<div class="worte">${s.tiles.map((t, i) => e.includes(i) ? '' : `<button data-a="tile" data-v="${i}">${t}</button>`).join('')}</div>${okKnopf()}`}`;
   if (s.t === 'blitz') h += akt.phase === 'bereit' && !f ? `<button class="haupt" data-a="blitz">${akt.versuch ? 'Noch einmal zeigen' : s.knopf || 'Wort zeigen'}</button>` : akt.phase === 'zeigen' ? `<div class="gross ${s.knopf ? 'satz' : ''}">${s.w}</div>` : f ? '' : `<input class="blitz ${s.knopf ? 'breit' : ''}" id="blitz" aria-label="Hier schreiben" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="${esc(e)}">${okKnopf()}`;
+  if (s.t === 'text' && !f) h += `<input class="blitz breit" id="blitz" aria-label="Hier schreiben" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="60" value="${esc(e)}">${okKnopf()}`;
+  if (akt.probe) return h;
   if (akt.hilfe && !f) {
     h += `<div class="tipp">${akt.versuch ? '<b>Fast! Versuch es noch einmal.</b><br>' : ''}${s.t === 'blitz' && akt.falsch.length ? akt.falsch[0] === '' ? 'Es fehlt ein Wort oder es ist eines zu viel. ' : `Hier stimmt noch etwas nicht: <b>${esc(akt.falsch.join(', '))}</b><br>` : ''}${s.hint}</div>`;
     if (s.linie) h += `<div class="strahl"><div><i style="left:${s.linie[2] * 100}%"></i><u></u></div><p><span>${s.linie[0]}</span><span>${s.linie[1]}</span></p></div>`;
@@ -372,7 +380,7 @@ function wochenblick() {
   const karte = k => {
     const st1 = sterne(k), tage = t.map(x => { const d = stand(k).d[x] || {}; return st1 ? [d.u || 0, 0] : [d.m || 0, d.u || 0]; }), [a, u] = [0, 1].map(i => tage.reduce((n, x) => n + x[i], 0));
     const wert = (n, i) => st1 ? zahlwort(n, 'Übungsrunde', 'Übungsrunden') : i ? zahlwort(n, 'Schulübung', 'Schulübungen') : zahlwort(n, 'Aufgabe', 'Aufgaben');
-    return `<button data-a="tab" data-v="${k}"><b>${esc(name(k))}</b><span class="tage">${tage.map((x, i) => `<span class="${t[i] === heute ? 'heute' : t[i] > heute ? 'spaeter' : ''}" role="img" aria-label="${TAGE[i]}: ${t[i] > heute ? 'kommt noch' : x.map((n, j) => n && wert(n, j)).filter(Boolean).join(', ') || 'nichts'}"><small>${TAGE[i].slice(0, 2)}</small><i class="${x[0] ? 'da' : ''}">${x[0] || ''}</i>${st1 ? '' : `<i class="${x[1] ? 'ue' : ''}">${x[1] || ''}</i>`}</span>`).join('')}</span><span class="summe"><span><i class="da"></i>${st1 ? wert(a) : `${a} von ${ziel()} Aufgaben`}</span>${st1 ? '' : `<span><i class="ue"></i>${wert(u, 1)}</span>`}</span></button>`;
+    return `<button data-a="tab" data-v="${k}"><b>${esc(name(k))}</b><span class="tage">${tage.map((x, i) => `<span class="${t[i] === heute ? 'heute' : t[i] > heute ? 'spaeter' : ''}" role="img" aria-label="${TAGE[i]}: ${t[i] > heute ? 'kommt noch' : x.map((n, j) => n && wert(n, j)).filter(Boolean).join(', ') || 'nichts'}"><small>${TAGE[i].slice(0, 2)}</small><i class="${x[0] ? 'da' : ''}">${x[0] || ''}</i>${st1 ? '' : `<i class="${x[1] ? 'ue' : ''}">${x[1] || ''}</i>`}</span>`).join('')}</span>${(st0 => st0.length ? `<span class="wprobe">${st0.map(x => `Übungsprobe ${FACH[x.f]}: ${x.g} von 30 Punkten`).join('<br>')}</span>` : '')((stand(k).pr || []).filter(x => t.includes(x.d)))}<span class="summe"><span><i class="da"></i>${st1 ? wert(a) : `${a} von ${ziel()} Aufgaben`}</span>${st1 ? '' : `<span><i class="ue"></i>${wert(u, 1)}</span>`}</span></button>`;
   };
   return `<section class="woche" aria-label="Wochenübersicht"><div class="wkopf"><h2>${vor ? 'Letzte Woche' : 'Diese Woche'}</h2><span>${datum(t[0])} bis ${datum(t[6])}</span><button class="klein" data-a="woche">${vor ? 'Diese Woche' : 'Letzte Woche'}</button></div><div class="wkarten">${ICH.map(karte).join('')}</div><p>Tippe auf ein Kind, um den genauen Lernstand zu sehen.</p></section>`;
 }
@@ -390,7 +398,7 @@ const V = {
 <div class="lager${st1 ? '' : ' team'}">${st1 ? `<div class="nische">${figur(k, '', 'ganz')}</div>` : tafel(kid)}<div class="tun">
 ${st1 ? `<div class="karte"><h2>Was möchtest du üben?</h2>${fächer}<p>Jede Runde hat ${PLAN[k].n} kurze Aufgaben. Wenn alle stimmen, bekommst du einen Stern.</p></div>
 <div class="karte konto"><h2>Deine Sterne</h2><p><b class="zahl">${g.toLocaleString('de-DE')}</b> ${wort(g, 1)}</p>${reihe(g)}<button class="neben" data-a="konto" data-v="${kid}">Alle Sterne ansehen</button></div>` : `<div class="karte"><h2>Punkte sammeln</h2><div class="etappen" role="img" aria-label="${m} von ${et} geschafft">${Array.from({ length: et }, (_, i) => `<i class="${i < m ? 'da' : i === m ? 'jetzt' : ''}">${i < m ? ik('stern') : i + 1}</i>`).join('')}</div><p>${m >= et ? 'Für diese Woche ist alles geschafft. Am Montag geht es weiter.' : `${m ? `Diese Woche hast du ${m} von ${et} geschafft.` : `Diese Woche warten ${et} Aufgaben auf dich.`} Jede dauert etwa 8 bis 10 Minuten und bringt ${pt(ein.weg)}, sobald jede Frage stimmt.${alt ? ` Du bist mittendrin, noch ${zahlwort(alt.items.length - alt.i, 'Frage', 'Fragen')}.` : ''}`}</p>${m >= et ? '' : `<button class="haupt" data-a="mission">${alt ? 'Weitergehen' : 'Losgehen'}</button>`}</div>
-<div class="karte"><h2>Schulübungen</h2><p>Üben für gute Noten, so oft du magst. Hier gibt es keine Punkte.</p>${fächer}</div>${trainingFeld(k)}`}</div></div></div>`;
+${probeKarte(k)}<div class="karte"><h2>Schulübungen</h2><p>Üben für gute Noten, so oft du magst. Hier gibt es keine Punkte.</p>${fächer}</div>${trainingFeld(k)}`}</div></div></div>`;
   },
   hsu() {
     const k = sicht.k;
@@ -441,15 +449,30 @@ ${st1 ? `<p>Du hast jetzt <b>${pt(g, 1)}</b></p>${reihe(g)}` : leiste(e.kids[0])
 <h2>Neuer Zugang</h2><form class="form" id="zneu" style="max-width:520px"><p>Für wen ist der Zugang?</p><div class="schrank" role="group" aria-label="Profile">${KIDS.map(x => `<button type="button" data-a="zwahl" data-v="${x}" aria-pressed="${sicht.wahl.includes(x)}">${esc(name(x))}</button>`).join('')}</div><label>Anmeldename<input id="z_name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required></label>${pwFeld('z_pass')}<button class="haupt" id="z_ok">Zugang anlegen</button></form><p id="z_info" role="status" style="margin-top:12px;font-weight:700">${esc(sicht.info || '')}</p>
 <h2>Vergebene Zugänge</h2>${!l ? '<p>Wird geladen …</p>' : !l.length ? '<p>Noch keine. Auf Geräten der Kinder meldest du dich am besten nicht mit deinem eigenen Zugang an.</p>' : l.map(z => `<div class="zugang"><div><b>${esc(z.name)}</b> ${z.aktiv ? '' : '(gesperrt)'}<br>Passwort: <code>${esc(z.passwort)}</code></div><div class="schrank">${KIDS.map(x => wer(z, x)).join('')}</div><div class="schrank"><button data-a="zsperre" data-v="${z.id}">${z.aktiv ? 'Sperren' : 'Wieder freigeben'}</button><button data-a="zpass" data-v="${z.id}" aria-expanded="${sicht.pw === z.id}">Passwort ändern</button><button data-a="zweg" data-v="${z.id}">${sicht.weg === z.id ? 'Wirklich löschen? Der Lernstand bleibt.' : 'Löschen'}</button></div>${sicht.pw === z.id ? `<form class="form" id="zpw" style="max-width:520px;margin-top:12px">${pwFeld('z_neu')}<button class="haupt">Passwort speichern</button></form>` : ''}</div>`).join('')}</div></div>`;
   },
+  pstart() {
+    const k = sicht.k, f = sicht.f, admin = sicht.von === 'eltern' || db?.rolle?.admin;
+    return `<div class="seite schmal"><div class="kopf"><button class="rund" data-a="${sicht.von === 'eltern' ? 'tab' : 'kind'}" data-v="${k}" aria-label="Zurück">${ik('rück')}</button><h1>Übungsprobe ${FACH[f]}</h1></div><div class="karte regeln"><h2>So läuft es</h2><ul><li>Du hast <b>${ein.probe[f]} Minuten</b> Zeit. Oben siehst du, wie viel davon noch übrig ist.</li><li>${f === 'm' ? 'Leg dir <b>Papier und Stift</b> zum Rechnen bereit. Einen Taschenrechner benutzt du nicht.' : 'Lies den Text zuerst in Ruhe durch. Du kannst bei jeder Frage dazu wieder nachlesen.'}</li><li>Es gibt keine Hilfen, und du erfährst nicht gleich, was richtig ist. Das ist bei einer Probe normal.</li><li>Du darfst Fragen überspringen und später zurückkommen. Tippe dazu oben auf die Nummer.</li><li>Such dir einen ruhigen Platz. Die Uhr läuft weiter, auch wenn du die App schließt.</li></ul>${admin ? '<p class="hinweis"><b>Vorschau:</b> Bei dir wird nichts gespeichert. Das Kind bekommt später andere Zahlen, aber dieselbe Art von Aufgaben.</p>' : ''}<button class="haupt" data-a="plos">${admin ? 'Vorschau starten' : 'Ich bin bereit'}</button></div></div>`;
+  },
+  probe() {
+    const n = probe.l.length, offen = probe.l.filter((_, i) => !beantwortet(i)).length;
+    const leiste = `<div class="pnr" role="group" aria-label="Fragen">${probe.l.map((_, i) => `<button data-a="pnr" data-v="${i}" class="${beantwortet(i) ? 'da' : ''}" ${i === probe.i && !sicht.ab ? 'aria-current="true"' : ''} aria-label="Frage ${i + 1}${beantwortet(i) ? ', beantwortet' : ''}">${i + 1}</button>`).join('')}</div>`;
+    const kopf = `<div class="oben"><button class="rund" data-a="pweg" aria-label="Probe verlassen, die Uhr läuft weiter">${ik('zu')}</button><b class="ptitel">Übungsprobe ${FACH[probe.f]}${probe.vorschau ? ' (Vorschau)' : ''}</b><b class="uhr" id="uhr" role="timer">${restzeit()}</b></div>`;
+    if (sicht.ab) return `<div class="spiel probe">${kopf}${leiste}<div class="blatt"><p class="frage">${offen ? `${zahlwort(offen, 'Frage ist', 'Fragen sind')} noch offen. Du hast noch Zeit und kannst oben auf eine helle Nummer tippen.` : 'Du hast alle Fragen beantwortet. Schau gern noch einmal darüber, solange du Zeit hast.'}</p><div class="knöpfe"><button class="neben" data-a="pnr" data-v="0">Noch einmal ansehen</button><button class="haupt" data-a="pabgeben">Probe abgeben</button></div></div></div>`;
+    const s = akt.st, q = körper(), t = s.story ? q.indexOf('</div>') + 6 : 0;
+    return `<div class="spiel probe">${kopf}${leiste}<div class="blatt${s.story ? ` geteilt${probe.f === 'd' ? ' lang' : ''}` : ''}">${s.story ? `<div class="links">${q.slice(0, t)}</div><div class="rechts">${q.slice(t)}</div>` : q}</div><div class="knöpfe"><button class="neben" data-a="pgeh" data-v="-1" ${probe.i ? '' : 'disabled'}>Zurück</button><button class="haupt" data-a="pgeh" data-v="1">${probe.i === n - 1 ? 'Zum Ende' : 'Weiter'}</button></div></div>`;
+  },
+  pab() { return `<div class="ziel"><div class="tiere">${figur(sicht.k, '', 'ganz')}</div><div class="inhalt"><h1>Abgegeben!</h1><p>${sicht.zeit ? 'Die Zeit ist um, deine Probe ist abgegeben.' : 'Deine Probe ist abgegeben.'} Sie wird jetzt in Ruhe angeschaut. Mach erst einmal eine Pause.</p><button class="haupt" data-a="kind" data-v="${sicht.k}">Fertig</button></div></div>`; },
+  pzeig() { return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="tab" data-v="${sicht.k}" aria-label="Zurück">${ik('rück')}</button><h1>Auswertung</h1></div><p>So sieht die Auswertung nach einer Probe aus. Diese Vorschau ist nicht gespeichert.</p>${auswertung(sicht.p)}</div></div>`; },
   eltern() {
     const k = sicht.k, st = stand(k), z = s => bereich(st, k, s);
     const zeile = s => { const b = z(s), h = b.h.slice(-10), a = [x => x[0] === 2, x => x[0] === 1 && !x[3], x => x[3], x => !x[0]].map(f => h.filter(f).length); return `<div class="ber"><div><b>${B[s].n}</b><small>${einschätzung(b)}${b.h.length ? `, zuletzt ${b.h.at(-1)[2].split('-').reverse().slice(0, 2).join('.')}.` : ''}</small></div><div><div class="anteil" role="img" aria-label="${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} nach Wiederholung, ${a[3]} noch nicht">${h.length ? `<i style="width:${a[0] * 100 / h.length}%;background:#2c8a4b"></i><i style="width:${a[1] * 100 / h.length}%;background:#ffc83d"></i><i style="width:${a[2] * 100 / h.length}%;background:#e98a3c"></i><i style="width:${a[3] * 100 / h.length}%;background:#d8442f"></i>` : ''}</div><small>${h.length ? `${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} nach Wiederholung, ${a[3]} noch nicht` : 'noch keine Aufgaben'}</small></div><select id="st_${s}" data-stufe="${s}" aria-label="Stufe ${B[s].n}">${[1, 2, 3].map(l => `<option value="${l}" ${b.l === l ? 'selected' : ''}>Stufe ${l}</option>`).join('')}</select><button data-a="fokus" data-v="${s}" aria-pressed="${!!b.f}">${b.f ? 'Schwerpunkt' : 'Öfter üben'}</button></div>`; };
-    const ids = Object.keys(PLAN[k].s), le = einträge[k];
+    const ids = Object.keys(PLAN[k].s).filter(s => !B[s].nur), le = einträge[k];
     return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Verwaltung</h1><claude-share></claude-share></div>
 <div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="${x === k}">${esc(name(x))}</button>`).join('')}<button data-a="punkte" aria-pressed="false">Punkte</button>${Z() ? '<button data-a="zugang" aria-pressed="false">Zugänge</button>' : ''}</div>${fassung()}
 <p>Der Balken zeigt die letzten zehn Aufgaben. Die App hebt die Stufe erst an, wenn ${PLAN[k].auf === 4 ? 'vier' : 'fünf'} Aufgaben hintereinander ohne Hilfe gelingen, verteilt auf mindestens zwei Tage.</p>
 ${!klein(k) && wochen() ? `<p style="margin-top:10px"><b>Noch ${wochen()} Wochen bis zum Probeunterricht (1. bis 3. Juni 2027).</b> Geprüft werden Deutsch und Mathematik. Den Kindern zeigt die App diese Frist nicht.</p>` : ''}
 <div class="form" style="max-width:340px;margin-top:16px"><label>Name in der App<input id="e_name" value="${esc(st.name)}" maxlength="20"></label></div>
+${klein(k) ? '' : probenTeil(k)}
 ${Object.keys(FACH).map(f => [f, ids.filter(s => B[s].f === f)]).filter(x => x[1].length).map(([f, l]) => `<h2>${FACH[f]}</h2>${l.map(zeile).join('')}`).join('')}
 <h2>Fehlertraining</h2><p>${st.f?.length ? `${zahlwort(st.f.length, 'falsch gelöste Frage kommt', 'falsch gelöste Fragen kommen')} noch einmal dran.` : 'Zurzeit ist keine falsch gelöste Frage offen.'}${st.fg ? ` ${zahlwort(st.fg, 'frühere Fehlerfrage sitzt', 'frühere Fehlerfragen sitzen')} inzwischen.` : ''} Jede kommt nach drei Tagen wieder und noch einmal nach zwei Wochen, bis sie ohne Hilfe klappt.</p>
 ${le?.length ? `<details><summary>Frühere Einträge im Lesetagebuch (${le.length})</summary>${le.map(x => `<div class="eintrag"><b>${esc(x.d.split('-').reverse().join('.'))}: ${esc(x.buch)}</b>, Seite ${esc(x.von)} bis ${esc(x.bis)}\n${esc(x.text)}</div>`).join('')}</details>` : ''}
@@ -457,24 +480,86 @@ ${le?.length ? `<details><summary>Frühere Einträge im Lesetagebuch (${le.lengt
 <h2>Töne</h2><button class="neben" data-a="leise">${LS.get('leise', false) ? 'Klänge einschalten' : 'Klänge ausschalten'}</button>${window.abmelden ? ' <button class="neben" data-a="abmelden">Auf diesem Gerät abmelden</button>' : ''}</div></div>`;
   }
 };
+/* ---------- Übungsprobe ---------- */
+// Etwa alle zwei Wochen, Mathe und Deutsch im Wechsel, auf dem Niveau aus kinder.js. Die angefangene Probe liegt auf dem Gerät, die Uhr zählt ab dem Start.
+const datum = d => d.split('-').reverse().join('.');
+let probe = null; // {k, art, f, n, seed, z Beginn, i Frage, ein Antworten, l Fragen, vorschau}
+const probeSchlüssel = k => 'probe_' + k;
+function probeLiegt(k) { const p = LS.get(probeSchlüssel(k), null); if (!p) return null; const l = Inhalt.probe({ art: p.art, fach: p.f, nr: p.n, seed: p.seed }); return { ...p, l, ein: l.map((s, i) => p.ein[i] ?? leer(s)) }; }
+function probeMerken() { probe.ein[probe.i] = akt.ein; if (!probe.vorschau) { const { l, ...p } = probe; LS.set(probeSchlüssel(p.k), p); } }
+function probeFrage() { const s = probe.l[probe.i]; akt = { probe: 1, st: s, ein: probe.ein[probe.i], falsch: [], weg: [], an: 0, fertig: null, hilfe: false }; }
+function probeAuf(p) { probe = p; probeFrage(); geh({ n: 'probe', k: p.k }); }
+function probeStart(k, f, vorschau) {
+  const p = { k, art: PLAN[k].probe, f, n: stand(k).prn?.[f] || 0, seed: Math.floor(Math.random() * 1e9), z: Date.now(), i: 0, vorschau };
+  p.l = Inhalt.probe({ art: p.art, fach: f, nr: p.n, seed: p.seed }); p.ein = p.l.map(leer); probeAuf(p); probeMerken();
+}
+const rest = p => Math.max(0, p.z + ein.probe[p.f] * 6e4 - Date.now()), restzeit = () => { const s = Math.ceil(rest(probe) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const beantwortet = i => { const s = probe.l[i], e = probe.ein[i]; return s.t === 'pick' ? e !== '' : s.t === 'num' ? e.some(x => x !== '') : s.t === 'gross' ? e.some(Boolean) : s.t === 'zeichen' ? !!e.e || e.k.length > 0 : !!e.trim(); };
+// Lesbare Fassung einer Antwort für die Auswertung
+function lesbar(s, e) {
+  if (s.t === 'pick') return s.opts[e] ?? '';
+  if (s.t === 'num') return e.some(x => x !== '') ? s.f.map((f, i) => `${f.vor || ''}${e[i] || '?'}${f.nach ? ' ' + f.nach : ''}`).join(', ').replace(' :, ', ':') : '';
+  if (s.t === 'gross') return e.some(Boolean) ? s.w.map((w, i) => e[i] ? w[0].toUpperCase() + w.slice(1) : w.toLowerCase()).join(' ') : '';
+  if (s.t === 'zeichen') { const w = zeichenSoll(s.s).w; return e.e || e.k.length ? w.map((x, i) => x + (e.k.includes(i) ? ',' : '')).join(' ') + e.e : ''; }
+  return e.trim();
+}
+const lösung = s => s.t === 'pick' ? s.opts[s.a] : s.t === 'num' ? lesbar(s, s.f.map(f => f.a)) : s.t === 'gross' ? s.w.join(' ') : s.t === 'zeichen' ? s.s : s.a[0];
+function probeWerten(p) {
+  const b = {}, a = [], x = []; let g = 0;
+  p.l.forEach((s, i) => {
+    const e = p.ein[i]; akt = { st: s, ein: e, falsch: [] }; let n = richtig(e) ? s.p : 0;
+    // Teilpunkte: je Antwortfeld oder, beim Großschreiben, ein Punkt Abzug je Fehler
+    if (!n && s.g) n = s.g.reduce((m, y, j) => m + (akt.falsch.includes(j) ? 0 : y), 0);
+    if (!n && s.teil && e.some(Boolean)) n = Math.max(0, s.p - akt.falsch.length);
+    g += n; b[s.b] ||= [0, 0]; b[s.b][0] += n; b[s.b][1] += s.p;
+    a.push([s.q + (s.big ? ' ' + s.big : ''), lesbar(s, e), lösung(s), n, s.p, s.titel && p.f === 'd' ? s.titel : '']);
+    if (n < s.p) { const y = { s: 'p' + p.f, l: p.art === 'g' ? 2 : 1, k: p.n * 100 + i, seed: p.seed }; x.push({ i: kennung(y), k: y.k, r: y.seed }); }
+  });
+  akt = null;
+  return { f: p.f, n: p.n, z: p.z, m: Math.max(1, Math.round((ein.probe[p.f] * 6e4 - rest(p)) / 6e4)), g, b, a, x, l: p.art === 'g' ? 2 : 1 };
+}
+function probeEnde(zeit) {
+  const p = probe, e = probeWerten(p); probe = null;
+  if (p.vorschau) return geh({ n: 'pzeig', k: p.k, p: { ...e, d: tag() } });
+  LS.set(probeSchlüssel(p.k), null); ereignis(p.k, { t: 'pr', ...e, d: tag(new Date(Math.min(Date.now(), p.z + ein.probe[p.f] * 6e4))) }); geh({ n: 'pab', k: p.k, zeit });
+}
+// Ist die Zeit bei geschlossener App abgelaufen, gilt die Probe so, wie sie war, als abgegeben.
+function probenAblauf() { for (const k of ICH) { const roh = LS.get(probeSchlüssel(k), null); if (roh && !rest(roh)) { const p = probeLiegt(k), alt = akt; const e = probeWerten(p); akt = alt; if (probe?.k === k) probe = null; LS.set(probeSchlüssel(k), null); ereignis(k, { t: 'pr', ...e, d: tag(new Date(p.z + ein.probe[p.f] * 6e4)) }); } } }
+setInterval(() => { if (sicht.n !== 'probe' || !probe) return; if (!rest(probe)) return probeEnde(true); const el = document.getElementById('uhr'); if (el) { el.textContent = restzeit(); el.classList.toggle('knapp', rest(probe) < 3e5); } }, 1000);
+const probeTermin = k => { const l = stand(k).pr?.at(-1); return l ? spaeter(l.d, ein.probe.tage) : tag(); };
+const probeFach = k => stand(k).prf || (stand(k).pr?.at(-1)?.f === 'm' ? 'd' : 'm');
+function probeKarte(k) {
+  if (!PLAN[k].probe || (db && !bereit[k])) return '';
+  const p = probeLiegt(k); if (!p && !stand(k).prf && probeTermin(k) > tag()) return '';
+  const f = p ? p.f : probeFach(k);
+  return `<div class="karte probek"><h2>Übungsprobe ${FACH[f]}</h2>${p ? `<p>Deine Probe läuft noch. Du hast noch ${zahlwort(Math.ceil(rest(p) / 6e4), 'Minute', 'Minuten')}.</p><button class="haupt" data-a="pzurück">Weitermachen</button>` : `<p>${ein.probe[f]} Minuten wie in einer echten Probe. Such dir dafür eine ruhige Zeit aus.</p><button class="haupt" data-a="pinfo" data-v="${f}">Ansehen</button>`}</div>\n`;
+}
+const auswertung = p => `<div class="pwert"><p class="pzahl"><b>${p.g} von 30 Punkten</b> in ${zahlwort(p.m, 'Minute', 'Minuten')}, erlaubt waren ${ein.probe[p.f]}</p>${Object.entries(p.b).map(([n, [x, y]]) => `<div class="pber"><span>${n}</span><div class="anteil"><i style="width:${x * 100 / y}%;background:#2c8a4b"></i></div><b>${x} von ${y}</b></div>`).join('')}<ol>${p.a.map(([q, e, l, n, m, t]) => `<li class="${n === m ? 'gut' : n ? 'halb' : 'nein'}"><span>${t ? `<small>Text „${t}“</small>` : ''}${q}</span><span>Antwort: <b>${esc(e) || 'keine'}</b></span>${n === m ? '' : `<span>Richtig: <b>${esc(l)}</b></span>`}<small>${n} von ${zahlwort(m, 'Punkt', 'Punkten')}</small></li>`).join('')}</ol></div>`;
+function probenTeil(k) {
+  const l = [...(stand(k).pr || [])].reverse(), t = probeTermin(k), frei = stand(k).prf, f = probeFach(k);
+  return `<h2>Übungsproben</h2><p>Niveau ${PLAN[k].probe === 'g' ? 'Gymnasium' : 'Realschule'}, nach dem Vorbild des Probeunterrichts. ${frei || t <= tag() ? `Eine Probe in ${FACH[f]} steht gerade bereit.` : `Die nächste Probe in ${FACH[f]} erscheint am ${datum(t)}.`} Das Kind sieht nach dem Abgeben kein Ergebnis, die Auswertung steht nur hier. Falsche Aufgaben kommen später im Fehlertraining wieder dran. Einen Aufsatz kann die App nicht bewerten, der fehlt deshalb.</p>
+<div class="schrank">${['m', 'd'].map(x => `<button data-a="pfrei" data-v="${x}" ${frei === x || (f === x && t <= tag()) ? 'disabled' : ''}>${FACH[x]} jetzt freigeben</button>`).join('')}${['m', 'd'].map(x => `<button data-a="pinfo" data-v="${x}">Vorschau ${FACH[x]}</button>`).join('')}</div>
+${l.length ? l.map(p => `<details class="pd"><summary>${datum(p.d)}, ${FACH[p.f]}: ${p.g} von 30 Punkten</summary>${auswertung(p)}</details>`).join('') : '<p>Noch keine Probe abgegeben.</p>'}`;
+}
 // Probeunterricht Gymnasium und Realschule in Bayern: 1. bis 3. Juni 2027. Nur für Eltern sichtbar.
 const PRÜFUNG = new Date(2027, 5, 1), wochen = () => Math.max(0, Math.floor((PRÜFUNG - new Date()) / 6048e5));
 function einschätzung(b) { const h = b.h.slice(-10), a = h.filter(x => x[0] === 2).length; return h.length < 4 ? 'noch zu wenig Aufgaben' : h.length >= 8 && a >= 8 && new Set(h.map(x => x[2])).size > 2 ? 'zurzeit sicher' : a / h.length >= .6 ? 'wird sicherer' : 'braucht Übung'; }
 function bericht(k) {
-  const st = stand(k), ids = Object.keys(PLAN[k].s).filter(s => st.s[s]?.h.length), d = Object.entries(st.d).filter(([t]) => t >= vorTagen(6));
-  return `Lernstand aus der Lern-App: ${st.name}, ${PLAN[k].klasse}. Klasse, ${tag().split('-').reverse().join('.')}\nLerntage in den letzten 7 Tagen: ${d.filter(x => x[1].m || x[1].t || x[1].u).length}\n${!klein(k) && wochen() ? `Ziel: Probeunterricht 1. bis 3. Juni 2027, noch ${wochen()} Wochen\n` : ''}\nJe Bereich die letzten bis zu 10 Aufgaben (Stufe 1 leicht bis 3 schwer):\n` + (ids.map(s => { const b = st.s[s], h = b.h.slice(-10); return `- ${B[s].n}: Stufe ${b.l}, ${h.filter(x => x[0] === 2).length} allein, ${h.filter(x => x[0] === 1 && !x[3]).length} mit Hilfe, ${h.filter(x => x[3]).length} nach Wiederholung, ${h.filter(x => !x[0]).length} noch nicht (${einschätzung(b)})`; }).join('\n') || '- Noch keine Aufgaben bearbeitet.') + '\n\nBitte richte die nächsten Aufgaben danach aus. Einzelne Ergebnisse nicht als dauerhafte Stärke oder Schwäche werten.';
+  const st = stand(k), ids = Object.keys(PLAN[k].s).filter(s => !B[s].nur && st.s[s]?.h.length), d = Object.entries(st.d).filter(([t]) => t >= vorTagen(6));
+  return `Lernstand aus der Lern-App: ${st.name}, ${PLAN[k].klasse}. Klasse, ${tag().split('-').reverse().join('.')}\nLerntage in den letzten 7 Tagen: ${d.filter(x => x[1].m || x[1].t || x[1].u).length}\n${!klein(k) && wochen() ? `Ziel: Probeunterricht 1. bis 3. Juni 2027, noch ${wochen()} Wochen\n` : ''}\nJe Bereich die letzten bis zu 10 Aufgaben (Stufe 1 leicht bis 3 schwer):\n` + (ids.map(s => { const b = st.s[s], h = b.h.slice(-10); return `- ${B[s].n}: Stufe ${b.l}, ${h.filter(x => x[0] === 2).length} allein, ${h.filter(x => x[0] === 1 && !x[3]).length} mit Hilfe, ${h.filter(x => x[3]).length} nach Wiederholung, ${h.filter(x => !x[0]).length} noch nicht (${einschätzung(b)})`; }).join('\n') || '- Noch keine Aufgaben bearbeitet.') + (st.pr?.length ? '\n\nÜbungsproben ohne Hilfe, je 30 Punkte:\n' + st.pr.slice(-4).map(x => `- ${datum(x.d)} ${FACH[x.f]}: ${x.g} Punkte (${Object.entries(x.b).map(([n, y]) => `${n} ${y[0]} von ${y[1]}`).join(', ')})`).join('\n') : '') + '\n\nBitte richte die nächsten Aufgaben danach aus. Einzelne Ergebnisse nicht als dauerhafte Stärke oder Schwäche werten.';
 }
 
 /* ---------- Ansichten und Bedienung ---------- */
 let sicht = { n: 'start' };
 function zeichne() {
   const f = document.activeElement, id = f?.id, p = id === 'blitz' ? f.selectionStart : null;
+  if (sicht.n === 'probe') probeMerken();
   app.innerHTML = V[sicht.n]();
-  const kid = sicht.n === 'spiel' ? it().kid : sicht.n === 'ziel' ? sicht.kids[0] : ['kind', 'konto', 'hsu', 'wissen'].includes(sicht.n) ? sicht.k : null;
-  document.documentElement.dataset.thema = kid ? th(kid) : ['eltern', 'punkte', 'zugang'].includes(sicht.n) ? 'eltern' : 'schule';
+  const kid = sicht.n === 'spiel' ? it().kid : sicht.n === 'ziel' ? sicht.kids[0] : ['kind', 'konto', 'hsu', 'wissen', 'pstart', 'probe', 'pab'].includes(sicht.n) ? sicht.k : null;
+  document.documentElement.dataset.thema = kid ? th(kid) : ['eltern', 'punkte', 'zugang', 'pzeig'].includes(sicht.n) ? 'eltern' : 'schule';
   if (id === 'blitz') { const el = document.getElementById('blitz'); if (el) { el.focus(); el.setSelectionRange(p, p); } }
 }
-function geh(s) { still(); sicht = s; zeichne(); scrollTo(0, 0); vorlesen(); erneuern(); }
+function geh(s) { still(); if (['start', 'kind', 'eltern'].includes(s.n)) probenAblauf(); sicht = s; zeichne(); scrollTo(0, 0); vorlesen(); erneuern(); }
 async function ladeEinträge(k) {
   let l = LS.get('lesen_' + k, []);
   if (db) try { const q = await db.collection(`kinder/${k}/lesen`).orderBy('d', 'desc').limit(30).get(); const da = new Set(q.docs.map(x => x.id)); l = q.docs.map(x => x.data()).concat(l.filter(x => !da.has(x.d))).sort((a, b) => a.d < b.d ? 1 : -1); } catch {}
@@ -497,13 +582,19 @@ const TU = {
   hsub(v) { beginne(sicht.k, 'h', v || undefined); }, wissen(v) { geh({ n: 'wissen', k: sicht.k, id: v }); }, wlies() { sprich(HSU[sicht.id].w.map(x => x.join('. ')).join(' ')); },
   pause() { geh({ n: 'kind', k: mis.kids[0] }); },
   lies() { sprich(text(akt.st)); }, hilfe() { akt.hilfe = true; if (akt.st.t === 'blitz') akt.phase = 'bereit'; zeichne(); if (ton(it().kid)) sprich(akt.st.hint); },
-  wahl(v) { prüfe(+v); }, ok() { if (voll()) prüfe(); }, weiter() { weiter(); }, z(v) { taste(v); },
+  wahl(v) { if (akt.probe) { akt.ein = +v; zeichne(); } else prüfe(+v); }, ok() { if (akt.probe) TU.pgeh(1); else if (voll()) prüfe(); }, weiter() { weiter(); }, z(v) { taste(v); },
   feld(v) { akt.an = +v; zeichne(); }, zelle(v) { akt.an = v.split('_').map(Number); zeichne(); },
   gross(v) { akt.ein[v] = !akt.ein[v]; akt.falsch = akt.falsch.filter(x => x !== +v); zeichne(); },
   komma(v) { const l = akt.ein.k, i = l.indexOf(+v); i < 0 ? l.push(+v) : l.splice(i, 1); zeichne(); }, ende(v) { akt.ein.e = v; zeichne(); },
   silbe(v) { const l = akt.ein, i = l.indexOf(+v); i < 0 ? l.push(+v) : l.splice(i, 1); zeichne(); },
   tile(v) { akt.ein.push(+v); zeichne(); }, 'zurück'(v) { akt.ein.splice(+v, 1); zeichne(); },
   blitz() { const m = akt; akt.phase = 'zeigen'; zeichne(); setTimeout(() => { if (akt !== m || akt.phase !== 'zeigen') return; akt.phase = 'tippen'; zeichne(); document.getElementById('blitz')?.focus(); }, akt.st.ms); },
+  pinfo(v) { geh({ n: 'pstart', k: sicht.k, f: v, von: sicht.n }); },
+  plos() { probeStart(sicht.k, sicht.f, sicht.von === 'eltern' || !!db?.rolle?.admin); }, 'pzurück'() { const p = probeLiegt(sicht.k); if (p && rest(p)) probeAuf(p); else geh({ n: 'kind', k: sicht.k }); },
+  pgeh(v) { const n = probe.i + +v; if (n < 0) return; if (n >= probe.l.length) { sicht.ab = true; zeichne(); return; } TU.pnr(n); },
+  pnr(v) { probe.i = +v; probeFrage(); sicht.ab = false; zeichne(); scrollTo(0, 0); }, pabgeben() { probeEnde(); },
+  pweg() { const k = probe.k; if (probe.vorschau) { probe = null; akt = null; TU.tab(k); } else geh({ n: 'kind', k }); },
+  pfrei(v) { ereignis(sicht.k, { t: 'set', f: 'prf', v }); zeichne(); },
   konto(v) { geh({ n: 'konto', id: v, k: sicht.k || (sicht.n === 'spiel' ? it().kid : sicht.kids?.[0]) || ICH.find(k => PLAN[k].konto === v), von: sicht.n }); }, weiterspielen() { geh({ n: 'spiel' }); }, punkte(v) { geh({ n: 'punkte', id: v || sicht.id || KONTEN[0] }); },
   buche(v) { const [n, w] = v.split('|'); buche(+n, w); }, storno(v) { const id = sicht.id, c = konten[id]; konto(id, { ...c, buch: c.buch.filter(b => b.i !== v) }); sicht.info = 'Buchung ist rückgängig gemacht.'; zeichne(); },
   loese(v) { const b = ein.konten[sicht.id].belohnungen.find(x => x.t === v); if (sicht.sicher !== v) { sicht.sicher = v; zeichne(); return; } sicht.sicher = null; buche(-b.p, `Eingelöst: ${b.t}`); },
@@ -565,7 +656,7 @@ async function ztun(f) {
 app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) TU[b.dataset.a](b.dataset.v); });
 app.addEventListener('submit', e => { e.preventDefault(); if (FORM[e.target.id]) FORM[e.target.id](); else if (e.target.id === 'zpw') { const z = sicht.liste.find(x => x.id === sicht.pw), pw = document.getElementById('z_neu').value; ztun(() => Z().neuesPasswort(z, pw).then(p => { sicht.pw = null; return `Neues Passwort für ${z.name}: ${p}`; })); } else if (e.target.id === 'zneu') { const n = document.getElementById('z_name').value, w = [...sicht.wahl], pw = document.getElementById('z_pass').value; ztun(async () => { const z = await Z().anlegen(n, w, pw); sicht.wahl = []; return `Zugang angelegt. Anmeldename: ${z.name}, Passwort: ${z.passwort}`; }); } else if (+document.getElementById('torwert').value === sicht.x * sicht.y) TU.tab(KIDS[0]); else document.getElementById('torinfo').textContent = 'Das stimmt noch nicht.'; });
 app.addEventListener('input', e => {
-  if (e.target.id === 'blitz') { akt.ein = e.target.value; app.querySelector('[data-a=ok]').disabled = !voll(); }
+  if (e.target.id === 'blitz') { akt.ein = e.target.value; if (akt.probe) probeMerken(); else app.querySelector('[data-a=ok]').disabled = !voll(); }
 });
 app.addEventListener('change', e => {
   const t = e.target;
@@ -573,7 +664,7 @@ app.addEventListener('change', e => {
   else if (t.id === 'e_name') { ereignis(sicht.k, { t: 'set', f: 'name', v: t.value.trim() || NAME[sicht.k] }); app.querySelector('.tabs [aria-pressed=true]').textContent = name(sicht.k); }
 });
 addEventListener('keydown', e => {
-  if (sicht.n !== 'spiel' || !akt || e.ctrlKey || e.metaKey) return;
+  if (!['spiel', 'probe'].includes(sicht.n) || !akt || e.ctrlKey || e.metaKey) return;
   if (/^\d$/.test(e.key) && ['num', 'col'].includes(akt.st.t)) taste(e.key);
   else if (e.key === 'Backspace' && ['num', 'col'].includes(akt.st.t)) taste('<');
   else if (e.key === 'Enter' && (e.target === document.body || e.target.id === 'blitz')) akt.fertig ? weiter() : TU.ok();
@@ -599,8 +690,8 @@ const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ sicht, mis, akt }));
 function los(d) {
   mis = d?.mis || LS.get('mission', null); if (mis && (mis.d !== tag() || mis.kids.length > 1)) mis = null;
-  if (d?.sicht && (d.sicht.n !== 'spiel' || (mis && d.akt))) { sicht = d.sicht; if (sicht.n === 'spiel') { akt = d.akt; if (akt.phase === 'zeigen') akt.phase = 'bereit'; } }
-  zeichne(); verbinden(); nachsehen();
+  if (d?.sicht && !['probe', 'pstart'].includes(d.sicht.n) && (d.sicht.n !== 'spiel' || (mis && d.akt))) { sicht = d.sicht; if (sicht.n === 'spiel') { akt = d.akt; if (akt.phase === 'zeigen') akt.phase = 'bereit'; } }
+  probenAblauf(); zeichne(); verbinden(); nachsehen();
 }
 hot?.ready ? hot.ready(los) : los(hot?.data);
 }

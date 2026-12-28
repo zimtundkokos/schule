@@ -835,15 +835,17 @@ reihe|Zahlenreihe und Vergleich|m|Trikotnummern
 gesch|Rechengeschichten|m|Spielgeschichten`)) B[id] = { n, f, sp };
 
 for (const id in HSU) B[id] = { n: HSU[id].n, f: 'h', sp: HSU[id].n };
+// Fragen aus Übungsproben (probe.js). Sie kommen nur über das Fehlertraining in eine Runde, nie von selbst.
+B.pm = { n: 'Aufgaben aus Proben', f: 'm', sp: 'Aufgaben aus Proben', nur: 1 }; B.pd = { n: 'Aufgaben aus Proben', f: 'd', sp: 'Aufgaben aus Proben', nur: 1 };
 
 // Startwerte je Kind stehen in kinder.js als "Bereich:Gewicht:Stufe". Höheres Gewicht = kommt öfter dran.
 const start = s => Object.fromEntries(s.split(' ').map(x => { const [i, g, l] = x.split(':'); return [i, { g: +g, l: +l }]; }));
 const PLAN = {};
 for (const k of (typeof KINDER === 'undefined' ? [] : KINDER)) {
  PLAN[k.id] = { ...k, s: start(k.start) };
- if (k.klasse === 4) for (const id in HSU) PLAN[k.id].s[id] = { g: 1, l: k.hsuStufe || 1 };
+ if (k.klasse === 4) { for (const id in HSU) PLAN[k.id].s[id] = { g: 1, l: k.hsuStufe || 1 }; PLAN[k.id].s.pm = PLAN[k.id].s.pd = { g: 0, l: 1 }; }
 }
 
-const api = { HSU, gen: it => G[it.s](rng(it.seed), it.l, it.k), B, PLAN, fmt, bank: { RS, BLITZ, DIKTAT, GROSS, ZEICHEN, SATZ, WORT, FORM, SILBEN, LESEN, BILD } };
+const api = { HSU, G, rng, gen: it => G[it.s](rng(it.seed), it.l, it.k, it.seed), B, PLAN, fmt, bank: { RS, BLITZ, DIKTAT, GROSS, ZEICHEN, SATZ, WORT, FORM, SILBEN, LESEN, BILD } };
 if (typeof module !== 'undefined') module.exports = api; else root.Inhalt = api;
 })(this);
