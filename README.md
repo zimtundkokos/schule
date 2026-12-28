@@ -10,3 +10,7 @@ Lernspiel für die 1. und 4. Klasse. Läuft als einfache Webseite über GitHub P
 - `firebase-paket.js` ist aus `firebase-quelle.js` gebündelt: `npx esbuild firebase-quelle.js --bundle --minify --format=iife --outfile=firebase-paket.js`
 
 Schriften: Andika und Grandstander, SIL Open Font License.
+
+## Vorlesestimme
+
+Die Tondateien in `ton/` sind mit dem Sprachmodell Supertonic 3 von Supertone erzeugt (Modell unter OpenRAIL-M). Es ist eine künstliche Stimme.
