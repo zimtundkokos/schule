@@ -184,7 +184,7 @@ h1,.karte h2,.kinder b{font-style:normal;transform:skewX(-7deg);transform-origin
 .karte::after,.kopf h1::after{content:"";position:absolute;right:14px;top:12px;width:34px;height:30px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 30'%3E%3Cpath d='M4 26L1 8 6 7 9 25Z M13 24L17 2 22 4 18 25Z' fill='%23f5b51b'/%3E%3Cpath d='M22 26L30 11 34 14 26 28Z' fill='%237a3fb0'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
 .kopf h1::after{content:none}
 .logo text{font:96px "Permanent Marker",sans-serif}
-.start{display:flow-root;min-height:100%;padding-bottom:14px}.start .bühne{height:min(56.3vw,68vh);border-bottom:4px solid var(--ink)}.start .szene{object-position:50% 40%}
+.start{display:flow-root;min-height:100%;padding-bottom:14px}.start .bühne{height:min(56.3vw,68vh);border-bottom:4px solid var(--ink)}.start .szene{object-position:50% 8%}
 .start .titel{left:auto;right:0;top:0;padding:12px max(2vw,14px) 18px 40px;max-width:none;background:var(--papier) 0 0/512px;clip-path:polygon(100% 0,0 0,3% 14%,1% 30%,6% 46%,4% 63%,10% 78%,9% 91%,40% 97%,66% 93%,86% 100%,100% 96%)}
 .start .titel h1{transform:none}.start .titel p{background:none;margin:0 0 4px 12px;padding:0;transform:none;font-size:16px;color:var(--rosa)}.start .logo{width:clamp(180px,24vw,330px)}
 .start .wahl{border:0;padding-top:0}.start .kinder{margin-top:-96px;max-width:860px;gap:18px}
@@ -204,7 +204,7 @@ h1,.karte h2,.kinder b{font-style:normal;transform:skewX(-7deg);transform-origin
 .zahl{color:var(--ink)}
 [data-thema=fussball] .nacht{background:#a9c49a linear-gradient(90deg,#0000 49.6%,#fff9 49.6% 50.4%,#0000 50.4%)}[data-thema=kuschel] .nacht{background:var(--hell)}
 .ziel{display:grid;grid-template:1fr/minmax(0,1fr) minmax(0,1.25fr);align-items:center;max-width:980px;margin:0 auto;gap:10px;min-height:100%}.ziel .tiere{margin:0;height:min(88vh,700px);align-items:end}.ziel .tiere .tier{height:100%;width:auto;max-width:100%;object-fit:contain}.ziel .inhalt{align-content:center}
-@media(max-width:640px){.start .bühne{height:46vh;margin-top:128px;border-top:4px solid var(--ink)}.start .szene{object-position:36% 40%}.start .titel{padding:12px 16px;background:none;clip-path:none;right:auto;left:0}.start .logo{width:230px}.kinder b{font-size:17px}.start .kinder{gap:8px;margin-top:-70px}.kinder .tier,.kinder .tier:is(svg){height:118px}.fächer .haupt{font-size:19px;flex-basis:110px}
+@media(max-width:640px){.start .bühne{height:min(46vh,78vw);margin-top:128px;border-top:4px solid var(--ink)}.start .szene{object-position:46% 20%}.start .titel{padding:12px 16px;background:none;clip-path:none;right:auto;left:0}.start .logo{width:230px}.kinder b{font-size:17px}.start .kinder{gap:8px;margin-top:-70px}.kinder .tier,.kinder .tier:is(svg){height:118px}.fächer .haupt{font-size:19px;flex-basis:110px}
 .gruß{width:54px;height:54px}.ziel{grid-template:auto auto/1fr;align-content:start}.ziel .tiere{height:46vh;padding-top:14px}.nische{height:230px}}
 @media(min-width:641px){.nische>.tier{position:absolute;inset:16px 10px 8px;width:calc(100% - 20px);height:calc(100% - 24px);max-width:none;object-fit:contain;object-position:50% 100%}}
 
@@ -231,3 +231,4 @@ input,textarea,select{border:2.5px solid var(--ink);border-radius:var(--rundk);b
 .mitbild{display:flex;align-items:center;gap:12px}.mitbild img{width:76px;flex:none;border-radius:99px}
 .eltern h2{padding-bottom:9px;background:var(--pinsel) left bottom/150px 9px no-repeat}
 .zhaus .dach{font:700 36px/1 Andika,sans-serif}
+@media(max-height:480px) and (min-width:641px){.start .bühne{height:min(56.3vw,92vh)}}
