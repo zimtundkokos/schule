@@ -21,14 +21,16 @@ function anwenden(st, k, e) {
   if (st.seen.includes(e.i)) return;
   st.seen.push(e.i); if (st.seen.length > 400) st.seen = st.seen.slice(-400);
   if (e.t === 'a') {
-    const b = kopie(bereich(st, k, e.s));
-    b.h.push([e.o, e.l, e.d]); b.h = b.h.slice(-14); b.n[e.o]++;
-    if (e.l === b.l) {
+    const b = kopie(bereich(st, k, e.s)), alt = e.w ? b.h.findLastIndex(x => x[0] === 0) : -1;
+    // Eine Frage, die erst in einer Wiederholung gelingt, ersetzt ihren Fehlversuch und trägt an vierter Stelle eine 1.
+    if (alt >= 0) { b.h[alt] = [1, e.l, e.d, 1]; b.n[0]--; b.n[1]++; }
+    else { b.h.push(e.w ? [1, e.l, e.d, 1] : [e.o, e.l, e.d]); b.h = b.h.slice(-14); b.n[e.o]++; }
+    if (e.l === b.l && !e.w) {
       b.c = Math.min(14, b.c + 1);
       const z = b.h.slice(-b.c), up = PLAN[k].auf, u = z.slice(-up), d = z.slice(-4);
       // Aufstieg nur bei selbstständigen Lösungen an mindestens zwei Tagen
       if (u.length === up && u.every(x => x[0] === 2) && new Set(u.map(x => x[2])).size > 1 && b.l < 3) { b.l++; b.c = 0; }
-      else if (d.length === 4 && d.filter(x => x[0] === 0).length > 2 && b.l > 1) { b.l--; b.c = 0; }
+      else if (d.length === 4 && d.filter(x => x[0] === 0 || x[3]).length > 2 && b.l > 1) { b.l--; b.c = 0; }
     }
     st.s[e.s] = b;
   }
@@ -129,7 +131,7 @@ const figur = (k, c = '', art = 'halb') => `<img class="tier ${c}" src="${ein.ko
 
 /* ---------- Mission zusammenstellen ---------- */
 function gewicht(k, s) {
-  const b = bereich(stand(k), k, s), h = b.h.slice(-6), miss = h.length ? h.reduce((n, x) => n + [1, .5, 0][x[0]], 0) / h.length : .4;
+  const b = bereich(stand(k), k, s), h = b.h.slice(-6), miss = h.length ? h.reduce((n, x) => n + (x[3] ? .8 : [1, .5, 0][x[0]]), 0) / h.length : .4;
   const letzte = b.h.at(-1)?.[2], pause = !letzte ? 1.5 : letzte === tag() ? .5 : letzte >= vorTagen(2) ? 1 : letzte >= vorTagen(6) ? 1.6 : 2.2;
   let g = PLAN[k].s[s].g * (1 + 2 * miss) * pause * (b.f ? 2.5 : 1);
   if (s === 'lesen' && letzte && letzte >= vorTagen(1)) g *= .1;
@@ -154,9 +156,9 @@ function wähle(k, n, nur) {
 }
 let mis = null;
 function starte(m) { mis = { i: 0, extra: 0, out: [], d: tag(), ...m }; merken(); lade(); geh({ n: 'spiel' }); }
-// Angefangene Runden bleiben bis zum Abend liegen, je Kind und Bereich eine.
+// Angefangene Runden bleiben liegen, bis sie fertig sind, je Kind und Bereich eine. Vorher zählt nichts als erledigt.
 const platz = (k, f) => `lauf_${k}_${f || 'punkte'}`, merken = () => { LS.set('mission', mis); if (mis) LS.set(platz(mis.kids[0], mis.fach), mis); };
-const liegt = (k, f) => { const m = LS.get(platz(k, f), null); return m && m.d === tag() ? m : null; };
+const liegt = (k, f) => { const m = LS.get(platz(k, f), null); try { return m && m.i < m.items.length && m.items.every(a => PLAN[k].s[a.s] && gen(a).length) ? m : null; } catch { return null; } };
 function beginne(k, f) { const m = liegt(k, f); if (m) { mis = m; merken(); lade(); geh({ n: 'spiel' }); } else starte({ kids: [k], ...(f ? { fach: f } : {}), items: wähle(k, !f ? ein.fragen : klein(k) ? PLAN[k].n : 10, f) }); }
 
 /* ---------- Vorlesen und Töne ---------- */
@@ -178,7 +180,7 @@ let akt = null; // {schritte, j, st, ein, versuch, hilfe, ergebnis, fertig}
 const it = () => mis.items[mis.i];
 function lade() { akt = { schritte: gen(it()), j: 0, schlecht: 2 }; schritt(); }
 function schritt() {
-  const s = akt.schritte[akt.j]; Object.assign(akt, { st: s, versuch: 0, hilfe: false, fertig: null, weg: [], falsch: [], an: 0 });
+  const s = akt.schritte[akt.j]; Object.assign(akt, { st: s, versuch: 0, hilfe: it().w > 1, fertig: null, weg: [], falsch: [], an: 0 });
   akt.ein = s.t === 'num' ? s.f.map(() => '') : s.t === 'col' ? s.rows.map(r => Array(r.length).fill('')) : s.t === 'gross' ? s.w.map(() => false) : s.t === 'order' ? [] : s.t === 'silben' ? [] : s.t === 'zeichen' ? { k: [], e: '' } : '';
   if (s.t === 'col') akt.an = [0, s.rows[0].length - 1];
   if (s.t === 'blitz') akt.phase = 'bereit';
@@ -208,7 +210,7 @@ function prüfe(wahl) {
     const o = akt.versuch || akt.hilfe ? 1 : 2; akt.schlecht = Math.min(akt.schlecht, o); akt.falsch = [];
     akt.fertig = { ok: true, t: o === 2 ? LOB[Math.floor(Math.random() * LOB.length)] : 'Geschafft, du bist drangeblieben!' }; kling(true);
     const m = akt, st = akt.st; setTimeout(() => { if (akt === m && akt.st === st && akt.fertig?.ok && sicht.n === 'spiel') weiter(); }, o === 2 ? 1300 : 2300);
-  } else if (akt.versuch === 0) {
+  } else if (akt.versuch === 0 && akt.st.opts?.length !== 2) { // Bei nur zwei Antworten bliebe sonst bloß die richtige übrig
     akt.versuch = 1; akt.hilfe = true; if (wahl !== undefined) akt.weg.push(wahl); kling(false);
     if (akt.st.t === 'blitz') akt.phase = 'bereit';
     if (ton(it().kid)) sprich('Fast! Versuch es noch einmal. ' + akt.st.hint);
@@ -218,9 +220,11 @@ function prüfe(wahl) {
 function weiter() {
   still();
   if (akt.j < akt.schritte.length - 1) { akt.j++; schritt(); zeichne(); vorlesen(); return; }
-  const a = it(), o = akt.schlecht; ereignis(a.kid, { t: 'a', s: a.s, o, l: a.l }); mis.out.push(o);
-  // Was noch nicht geklappt hat, kommt so lange wieder, bis es richtig gelöst ist. Nach zwei Anläufen eine Stufe leichter.
-  if (o === 0) { mis.extra++; const w = (a.w || 0) + 1; mis.items.push({ ...a, seed: Math.floor(Math.random() * 1e9), w, l: w > 1 ? Math.max(1, a.l - 1) : a.l }); }
+  const a = it(), o = akt.schlecht;
+  if (!a.w) ereignis(a.kid, { t: 'a', s: a.s, o, l: a.l }); else if (o) ereignis(a.kid, { t: 'a', s: a.s, o: 1, l: a.l, w: 1 });
+  if (o) mis.out.push(a.w ? 1 : o);
+  // Dieselbe Frage kommt so lange wieder, bis das Kind sie selbst richtig löst. Ab der zweiten Wiederholung steht die Hilfe gleich da.
+  else { mis.extra++; mis.items.push({ ...a, w: (a.w || 0) + 1 }); }
   mis.i++;
   if (mis.i >= mis.items.length) {
     let plus = 0;
@@ -285,7 +289,7 @@ function körper() {
     if (s.linie) h += `<div class="strahl"><div><i style="left:${s.linie[2] * 100}%"></i><u></u></div><p><span>${s.linie[0]}</span><span>${s.linie[1]}</span></p></div>`;
     if (s.bilder) h += punkte(s.bilder[0], s.bilder[1]);
   }
-  if (f) h += `<div class="rück" role="status"><b>${f.t}</b>${f.ok && akt.schlecht === 2 && !s.wort ? '' : s.loes}</div>`;
+  if (f) h += `<div class="rück" role="status"><b>${f.t}</b>${f.ok && akt.schlecht === 2 && !s.wort ? '' : s.loes}${f.ok ? '' : '<br>Diese Frage kommt noch einmal. Dann schaffst du sie selbst.'}</div>`;
   h += `<div class="knöpfe">${f ? '<button class="haupt" data-a="weiter">Weiter</button>' : akt.hilfe ? '' : '<button class="neben" data-a="hilfe">Hilfe holen</button>'}</div>`;
   return h;
 }
@@ -297,14 +301,15 @@ const pwFeld = id => `<label>Passwort, mindestens 6 Zeichen<input id="${id}" aut
 const ohneName = () => db?.rolle?.admin && ICH.every(k => bereit[k]) ? ICH.filter(k => name(k) === NAME[k]) : [];
 const hinweis = () => { const l = ohneName(); return l.length ? `<form class="karte form namen" id="namen"><h2>${l.length > 1 ? 'Wie heißen die Kinder?' : `Wie heißt das Kind in der ${PLAN[l[0]].klasse}. Klasse?`}</h2>${l.map(k => `<label>${l.length > 1 ? `${esc(NAME[k])}, ${PLAN[k].klasse}. Klasse` : 'Name'}<input data-kind="${k}" maxlength="20" autocomplete="off"></label>`).join('')}<button class="haupt">Speichern</button></form>` : ''; };
 const fassung = () => window.FASSUNG ? `<p class="fassung">Version ${window.FASSUNG}</p>` : '';
+const zahlwort = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 // Wochenübersicht auf der Startseite, nur für den Admin. Jedes Kind steht für sich.
 const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 function wochenblick() {
   if (!db?.rolle?.admin) return '';
-  const vor = sicht.vor ? 1 : 0, t = wochentage(vor), heute = tag(), datum = x => x.split('-').reverse().slice(0, 2).map(Number).join('.') + '.', zahl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+  const vor = sicht.vor ? 1 : 0, t = wochentage(vor), heute = tag(), datum = x => x.split('-').reverse().slice(0, 2).map(Number).join('.') + '.';
   const karte = k => {
     const st1 = sterne(k), tage = t.map(x => { const d = stand(k).d[x] || {}; return st1 ? [d.u || 0, 0] : [d.m || 0, d.u || 0]; }), [a, u] = [0, 1].map(i => tage.reduce((n, x) => n + x[i], 0));
-    const wert = (n, i) => st1 ? zahl(n, 'Übungsrunde', 'Übungsrunden') : i ? zahl(n, 'Schulübung', 'Schulübungen') : zahl(n, 'Aufgabe', 'Aufgaben');
+    const wert = (n, i) => st1 ? zahlwort(n, 'Übungsrunde', 'Übungsrunden') : i ? zahlwort(n, 'Schulübung', 'Schulübungen') : zahlwort(n, 'Aufgabe', 'Aufgaben');
     return `<button data-a="tab" data-v="${k}"><b>${esc(name(k))}</b><span class="tage">${tage.map((x, i) => `<span class="${t[i] === heute ? 'heute' : t[i] > heute ? 'spaeter' : ''}" role="img" aria-label="${TAGE[i]}: ${t[i] > heute ? 'kommt noch' : x.map((n, j) => n && wert(n, j)).filter(Boolean).join(', ') || 'nichts'}"><small>${TAGE[i].slice(0, 2)}</small><i class="${x[0] ? 'da' : ''}">${x[0] || ''}</i>${st1 ? '' : `<i class="${x[1] ? 'ue' : ''}">${x[1] || ''}</i>`}</span>`).join('')}</span><span class="summe"><span><i class="da"></i>${st1 ? wert(a) : `${a} von ${ziel()} Aufgaben`}</span>${st1 ? '' : `<span><i class="ue"></i>${wert(u, 1)}</span>`}</span></button>`;
   };
   return `<section class="woche" aria-label="Wochenübersicht"><div class="wkopf"><h2>${vor ? 'Letzte Woche' : 'Diese Woche'}</h2><span>${datum(t[0])} bis ${datum(t[6])}</span><button class="klein" data-a="woche">${vor ? 'Diese Woche' : 'Letzte Woche'}</button></div><div class="wkarten">${ICH.map(karte).join('')}</div><p>Tippe auf ein Kind, um den genauen Lernstand zu sehen.</p></section>`;
@@ -321,8 +326,8 @@ const V = {
     const fächer = `<div class="fächer">${Object.keys(FACH).filter(f => Object.keys(PLAN[k].s).some(s => B[s].f === f)).map(f => `<button class="${st1 ? 'haupt' : 'neben'}" data-a="fach" data-v="${f}">${FACH[f]}</button>`).join('')}</div>`;
     return `<div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück zur Startseite">${ik('rück')}</button>${st1 ? '' : `<span class="gruß">${figur(k)}</span>`}<h1>Hallo ${esc(st.name)}!</h1><button class="rund" data-a="ton" aria-label="Automatisch vorlesen ${ton(k) ? 'ausschalten' : 'einschalten'}">${ik(ton(k) ? 'ohr' : 'stumm')}</button></div>${leiste(k)}
 <div class="lager${st1 ? '' : ' team'}">${st1 ? `<div class="nische">${figur(k, '', 'ganz')}</div>` : tafel(kid)}<div class="tun">
-${st1 ? `<div class="karte"><h2>Was möchtest du üben?</h2>${fächer}<p>Jede Runde hat ${PLAN[k].n} kurze Aufgaben und bringt einen Stern.</p></div>
-<div class="karte konto"><h2>Deine Sterne</h2><p><b class="zahl">${g.toLocaleString('de-DE')}</b> ${wort(g, 1)}</p>${reihe(g)}<button class="neben" data-a="konto" data-v="${kid}">Alle Sterne ansehen</button></div>` : `<div class="karte"><h2>Punkte sammeln</h2><div class="etappen" role="img" aria-label="${m} von ${et} geschafft">${Array.from({ length: et }, (_, i) => `<i class="${i < m ? 'da' : i === m ? 'jetzt' : ''}">${i < m ? ik('stern') : i + 1}</i>`).join('')}</div><p>${m >= et ? 'Für diese Woche ist alles geschafft. Am Montag geht es weiter.' : `${m ? `Diese Woche hast du ${m} von ${et} geschafft.` : `Diese Woche warten ${et} Aufgaben auf dich.`} Jede dauert etwa 8 bis 10 Minuten und bringt ${pt(ein.weg)}.`}</p>${m >= et ? '' : `<button class="haupt" data-a="mission">${alt ? 'Weitergehen' : 'Losgehen'}</button>`}</div>
+${st1 ? `<div class="karte"><h2>Was möchtest du üben?</h2>${fächer}<p>Jede Runde hat ${PLAN[k].n} kurze Aufgaben. Wenn alle stimmen, bekommst du einen Stern.</p></div>
+<div class="karte konto"><h2>Deine Sterne</h2><p><b class="zahl">${g.toLocaleString('de-DE')}</b> ${wort(g, 1)}</p>${reihe(g)}<button class="neben" data-a="konto" data-v="${kid}">Alle Sterne ansehen</button></div>` : `<div class="karte"><h2>Punkte sammeln</h2><div class="etappen" role="img" aria-label="${m} von ${et} geschafft">${Array.from({ length: et }, (_, i) => `<i class="${i < m ? 'da' : i === m ? 'jetzt' : ''}">${i < m ? ik('stern') : i + 1}</i>`).join('')}</div><p>${m >= et ? 'Für diese Woche ist alles geschafft. Am Montag geht es weiter.' : `${m ? `Diese Woche hast du ${m} von ${et} geschafft.` : `Diese Woche warten ${et} Aufgaben auf dich.`} Jede dauert etwa 8 bis 10 Minuten und bringt ${pt(ein.weg)}, sobald jede Frage stimmt.${alt ? ` Du bist mittendrin, noch ${zahlwort(alt.items.length - alt.i, 'Frage', 'Fragen')}.` : ''}`}</p>${m >= et ? '' : `<button class="haupt" data-a="mission">${alt ? 'Weitergehen' : 'Losgehen'}</button>`}</div>
 <div class="karte"><h2>Schulübungen</h2><p>Üben für gute Noten, so oft du magst. Hier gibt es keine Punkte.</p>${fächer}</div>`}</div></div></div>`;
   },
   spiel() {
@@ -368,7 +373,7 @@ ${st1 ? `<p>Du hast jetzt <b>${pt(g, 1)}</b></p>${reihe(g)}` : leiste(e.kids[0])
   },
   eltern() {
     const k = sicht.k, st = stand(k), z = s => bereich(st, k, s);
-    const zeile = s => { const b = z(s), h = b.h.slice(-10), a = [2, 1, 0].map(o => h.filter(x => x[0] === o).length); return `<div class="ber"><div><b>${B[s].n}</b><small>${einschätzung(b)}${b.h.length ? `, zuletzt ${b.h.at(-1)[2].split('-').reverse().slice(0, 2).join('.')}.` : ''}</small></div><div><div class="anteil" role="img" aria-label="${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} noch nicht">${h.length ? `<i style="width:${a[0] * 100 / h.length}%;background:#2c8a4b"></i><i style="width:${a[1] * 100 / h.length}%;background:#ffc83d"></i><i style="width:${a[2] * 100 / h.length}%;background:#d8442f"></i>` : ''}</div><small>${h.length ? `${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} noch nicht` : 'noch keine Aufgaben'}</small></div><select id="st_${s}" data-stufe="${s}" aria-label="Stufe ${B[s].n}">${[1, 2, 3].map(l => `<option value="${l}" ${b.l === l ? 'selected' : ''}>Stufe ${l}</option>`).join('')}</select><button data-a="fokus" data-v="${s}" aria-pressed="${!!b.f}">${b.f ? 'Schwerpunkt' : 'Öfter üben'}</button></div>`; };
+    const zeile = s => { const b = z(s), h = b.h.slice(-10), a = [x => x[0] === 2, x => x[0] === 1 && !x[3], x => x[3], x => !x[0]].map(f => h.filter(f).length); return `<div class="ber"><div><b>${B[s].n}</b><small>${einschätzung(b)}${b.h.length ? `, zuletzt ${b.h.at(-1)[2].split('-').reverse().slice(0, 2).join('.')}.` : ''}</small></div><div><div class="anteil" role="img" aria-label="${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} nach Wiederholung, ${a[3]} noch nicht">${h.length ? `<i style="width:${a[0] * 100 / h.length}%;background:#2c8a4b"></i><i style="width:${a[1] * 100 / h.length}%;background:#ffc83d"></i><i style="width:${a[2] * 100 / h.length}%;background:#e98a3c"></i><i style="width:${a[3] * 100 / h.length}%;background:#d8442f"></i>` : ''}</div><small>${h.length ? `${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} nach Wiederholung, ${a[3]} noch nicht` : 'noch keine Aufgaben'}</small></div><select id="st_${s}" data-stufe="${s}" aria-label="Stufe ${B[s].n}">${[1, 2, 3].map(l => `<option value="${l}" ${b.l === l ? 'selected' : ''}>Stufe ${l}</option>`).join('')}</select><button data-a="fokus" data-v="${s}" aria-pressed="${!!b.f}">${b.f ? 'Schwerpunkt' : 'Öfter üben'}</button></div>`; };
     const ids = Object.keys(PLAN[k].s), le = einträge[k];
     return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Verwaltung</h1><claude-share></claude-share></div>
 <div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="${x === k}">${esc(name(x))}</button>`).join('')}<button data-a="punkte" aria-pressed="false">Punkte</button>${Z() ? '<button data-a="zugang" aria-pressed="false">Zugänge</button>' : ''}</div>${fassung()}
@@ -386,7 +391,7 @@ const PRÜFUNG = new Date(2027, 5, 1), wochen = () => Math.max(0, Math.floor((PR
 function einschätzung(b) { const h = b.h.slice(-10), a = h.filter(x => x[0] === 2).length; return h.length < 4 ? 'noch zu wenig Aufgaben' : h.length >= 8 && a >= 8 && new Set(h.map(x => x[2])).size > 2 ? 'zurzeit sicher' : a / h.length >= .6 ? 'wird sicherer' : 'braucht Übung'; }
 function bericht(k) {
   const st = stand(k), ids = Object.keys(PLAN[k].s).filter(s => st.s[s]?.h.length), d = Object.entries(st.d).filter(([t]) => t >= vorTagen(6));
-  return `Lernstand aus der Lern-App: ${st.name}, ${PLAN[k].klasse}. Klasse, ${tag().split('-').reverse().join('.')}\nLerntage in den letzten 7 Tagen: ${d.filter(x => x[1].m || x[1].t || x[1].u).length}\n${!klein(k) && wochen() ? `Ziel: Probeunterricht 1. bis 3. Juni 2027, noch ${wochen()} Wochen\n` : ''}\nJe Bereich die letzten bis zu 10 Aufgaben (Stufe 1 leicht bis 3 schwer):\n` + (ids.map(s => { const b = st.s[s], h = b.h.slice(-10); return `- ${B[s].n}: Stufe ${b.l}, ${h.filter(x => x[0] === 2).length} allein, ${h.filter(x => x[0] === 1).length} mit Hilfe, ${h.filter(x => !x[0]).length} noch nicht (${einschätzung(b)})`; }).join('\n') || '- Noch keine Aufgaben bearbeitet.') + '\n\nBitte richte die nächsten Aufgaben danach aus. Einzelne Ergebnisse nicht als dauerhafte Stärke oder Schwäche werten.';
+  return `Lernstand aus der Lern-App: ${st.name}, ${PLAN[k].klasse}. Klasse, ${tag().split('-').reverse().join('.')}\nLerntage in den letzten 7 Tagen: ${d.filter(x => x[1].m || x[1].t || x[1].u).length}\n${!klein(k) && wochen() ? `Ziel: Probeunterricht 1. bis 3. Juni 2027, noch ${wochen()} Wochen\n` : ''}\nJe Bereich die letzten bis zu 10 Aufgaben (Stufe 1 leicht bis 3 schwer):\n` + (ids.map(s => { const b = st.s[s], h = b.h.slice(-10); return `- ${B[s].n}: Stufe ${b.l}, ${h.filter(x => x[0] === 2).length} allein, ${h.filter(x => x[0] === 1 && !x[3]).length} mit Hilfe, ${h.filter(x => x[3]).length} nach Wiederholung, ${h.filter(x => !x[0]).length} noch nicht (${einschätzung(b)})`; }).join('\n') || '- Noch keine Aufgaben bearbeitet.') + '\n\nBitte richte die nächsten Aufgaben danach aus. Einzelne Ergebnisse nicht als dauerhafte Stärke oder Schwäche werten.';
 }
 
 /* ---------- Ansichten und Bedienung ---------- */
