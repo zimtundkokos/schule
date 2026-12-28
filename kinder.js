@@ -1,4 +1,4 @@
-// Profile ohne echte Namen, weil dieser Code öffentlich lesbar ist. Die Namen trägt man in der App unter „Für Eltern“ ein.
+// Profile ohne echte Namen, weil dieser Code öffentlich lesbar ist. Die Namen trägt man in der App unter „Verwaltung“ ein.
 // id nie ändern, darunter liegt der gespeicherte Fortschritt.
 const KINDER = [
  { id: 'kind1', name: 'Kind 1', klasse: 4, thema: 'kuschel', konto: 'team', etappen: 4, tier: 'fuchs', n: 10, auf: 4, versatz: 0, hsuStufe: 2,

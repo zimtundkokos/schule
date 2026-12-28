@@ -276,10 +276,10 @@ function körper() {
 
 const V = {
   start() {
-    const a = ein.anlass === 'auto' || !ANLASS[ein.anlass] ? anlass() : ein.anlass;
-    return `<div class="start"><div class="bühne">${szene(a)}<div class="titel"><h1 aria-label="LevelUp">${Bilder.logo()}</h1><p>${ANLASS[a]}</p></div></div>
+    const kind = db?.rolle && !db.rolle.admin, a = ein.anlass === 'auto' || !ANLASS[ein.anlass] ? anlass() : ein.anlass;
+    return `<div class="start"><div class="bühne">${szene(a)}<div class="titel"><h1 aria-label="LevelUp">${Bilder.logo()}</h1><p>${ANLASS[a]}</p></div>${kind ? '' : '<button class="verwaltung" data-a="schranke">Verwaltung</button>'}</div>
 <div class="wahl"><div class="kinder" style="--n:${ICH.length}">${ICH.map(k => `<button data-a="kind" data-v="${k}" class="k-${th(k)}">${figur(k)}<b>${esc(name(k))}</b></button>`).join('')}</div>
-<div class="fuss">${GROSSE.every(k => ICH.includes(k)) ? `<button class="haupt" data-a="team">${GROSSE.map(k => esc(name(k))).join(' und ')} zusammen</button>` : ''}${db?.rolle && !db.rolle.admin ? '<button class="klein" data-a="abmelden">Abmelden</button>' : '<button class="klein" data-a="schranke">Für Eltern</button>'}</div><p class="stand" id="stand" role="status">${STAND[speicher]}</p></div></div>`;
+<div class="fuss">${GROSSE.every(k => ICH.includes(k)) ? `<button class="haupt" data-a="team">${GROSSE.map(k => esc(name(k))).join(' und ')} zusammen</button>` : ''}${kind ? '<button class="klein" data-a="abmelden">Abmelden</button>' : ''}</div><p class="stand" id="stand" role="status">${STAND[speicher]}</p></div></div>`;
   },
   kind() {
     const k = sicht.k, st = stand(k), heute = st.d[tag()] || {}, n = tage(k), kid = PLAN[k].konto, g = guthaben(kid), nx = naechste(kid), voll = (heute.p || 0) >= grenze(k), et = PLAN[k].etappen, m = heute.m || 0, st1 = sterne(k), alt = mis && !mis.frei && mis.d === tag() && mis.kids.length === 1 && mis.kids[0] === k;
@@ -329,10 +329,10 @@ ${zeilen || '<p style="padding:20px;text-align:center">Hier stehen bald eure Bel
 <label>Was ist passiert? Erzähle in 3 bis 4 Sätzen.<textarea id="t_text" spellcheck="false">${esc(e.text)}</textarea></label><p>Satzanfänge, die helfen: Zuerst …, Danach …, Plötzlich …, Das passiert, weil …</p>
 <ul class="prüf" id="prüf"></ul><button class="haupt" data-a="buchok" id="buchok">Eintragen</button></div></div>`;
   },
-  schranke() { return `<div class="seite" style="max-width:520px"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Für Eltern</h1></div><form class="karte form" id="tor"><label>Kurze Kontrolle: Wie viel ist ${sicht.x} · ${sicht.y}?<input id="torwert" inputmode="numeric" autocomplete="off"></label><p id="torinfo" role="status"></p><button class="haupt">Öffnen</button></form></div>`; },
+  schranke() { return `<div class="seite" style="max-width:520px"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Verwaltung</h1></div><form class="karte form" id="tor"><label>Kurze Kontrolle: Wie viel ist ${sicht.x} · ${sicht.y}?<input id="torwert" inputmode="numeric" autocomplete="off"></label><p id="torinfo" role="status"></p><button class="haupt">Öffnen</button></form></div>`; },
   punkte() {
     const id = sicht.id, c = konten[id], zahl = (f, t) => `<label>${t}<input id="p_${f}" data-ein="${f}" inputmode="numeric" value="${ein[f]}"></label>`, frei = !db || geladen[id], st1 = kSterne(id);
-    return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Für Eltern</h1></div>
+    return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Verwaltung</h1></div>
 <div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="false">${esc(name(x))}</button>`).join('')}<button data-a="punkte" aria-pressed="true">Punkte</button>${Z() ? '<button data-a="zugang" aria-pressed="false">Zugänge</button>' : ''}</div>
 <div class="tabs">${KONTEN.map(x => `<button data-a="punkte" data-v="${x}" aria-pressed="${x === id}">${esc(kontoName(x))}: ${guthaben(x).toLocaleString('de-DE')}</button>`).join('')}</div>${frei ? '' : '<p>Das Konto wird noch geladen …</p>'}
 <h2>${st1 ? 'Sterne' : 'Aktueller Stand'}</h2><form class="form reihe" id="pstand"><label>Stand jetzt<input id="p_stand" inputmode="numeric" value="${guthaben(id)}"></label><button class="haupt" ${frei ? '' : 'disabled'}>Stand setzen</button></form><p id="p_info" role="status" style="margin-top:10px;font-weight:700">${esc(sicht.info || '')}</p>
@@ -347,18 +347,17 @@ ${zeilen || '<p style="padding:20px;text-align:center">Hier stehen bald eure Bel
   },
   zugang() {
     const l = sicht.liste, wer = (z, x) => `<button data-a="zprofil" data-v="${z.id}|${x}" aria-pressed="${z.kinder.includes(x)}">${esc(name(x))}</button>`;
-    return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Für Eltern</h1></div>
+    return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Verwaltung</h1></div>
 <div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="false">${esc(name(x))}</button>`).join('')}<button data-a="punkte" aria-pressed="false">Punkte</button><button data-a="zugang" aria-pressed="true">Zugänge</button></div>
-<p>Jeder Zugang öffnet nur die Profile, die du hier freigibst. Der Bereich „Für Eltern“ bleibt bei dir.</p>
-<h2>Neuer Zugang</h2><form class="form" id="zneu" style="max-width:520px"><label>Anmeldename<input id="z_name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required></label>
-<div class="schrank" role="group" aria-label="Profile">${KIDS.map(x => `<button type="button" data-a="zwahl" data-v="${x}" aria-pressed="${sicht.wahl.includes(x)}">${esc(name(x))}</button>`).join('')}</div><button class="haupt" id="z_ok">Zugang anlegen</button></form><p id="z_info" role="status" style="margin-top:12px;font-weight:700">${esc(sicht.info || '')}</p>
+<p>Jedes Kind sieht mit seinem Zugang nur sich selbst. Du siehst alle drei, und die Verwaltung hast nur du.</p>
+<h2>Neuer Zugang</h2><form class="form" id="zneu" style="max-width:520px"><p>Für wen ist der Zugang?</p><div class="schrank" role="group" aria-label="Profile">${KIDS.map(x => `<button type="button" data-a="zwahl" data-v="${x}" aria-pressed="${sicht.wahl.includes(x)}">${esc(name(x))}</button>`).join('')}</div><label>Anmeldename<input id="z_name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required></label><button class="haupt" id="z_ok">Zugang anlegen</button></form><p id="z_info" role="status" style="margin-top:12px;font-weight:700">${esc(sicht.info || '')}</p>
 <h2>Vergebene Zugänge</h2>${!l ? '<p>Wird geladen …</p>' : !l.length ? '<p>Noch keine. Auf Geräten der Kinder meldest du dich am besten nicht mit deinem eigenen Zugang an.</p>' : l.map(z => `<div class="zugang"><div><b>${esc(z.name)}</b> ${z.aktiv ? '' : '(gesperrt)'}<br>Passwort: <code>${esc(z.passwort)}</code></div><div class="schrank">${KIDS.map(x => wer(z, x)).join('')}</div><div class="schrank"><button data-a="zsperre" data-v="${z.id}">${z.aktiv ? 'Sperren' : 'Wieder freigeben'}</button><button data-a="zpass" data-v="${z.id}">Neues Passwort</button><button data-a="zweg" data-v="${z.id}">${sicht.weg === z.id ? 'Wirklich löschen? Der Lernstand bleibt.' : 'Löschen'}</button></div></div>`).join('')}</div></div>`;
   },
   eltern() {
     const k = sicht.k, st = stand(k), z = s => bereich(st, k, s);
     const zeile = s => { const b = z(s), h = b.h.slice(-10), a = [2, 1, 0].map(o => h.filter(x => x[0] === o).length); return `<div class="ber"><div><b>${B[s].n}</b><small>${einschätzung(b)}${b.h.length ? `, zuletzt ${b.h.at(-1)[2].split('-').reverse().slice(0, 2).join('.')}.` : ''}</small></div><div><div class="anteil" role="img" aria-label="${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} noch nicht">${h.length ? `<i style="width:${a[0] * 100 / h.length}%;background:#2c8a4b"></i><i style="width:${a[1] * 100 / h.length}%;background:#ffc83d"></i><i style="width:${a[2] * 100 / h.length}%;background:#d8442f"></i>` : ''}</div><small>${h.length ? `${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} noch nicht` : 'noch keine Aufgaben'}</small></div><select id="st_${s}" data-stufe="${s}" aria-label="Stufe ${B[s].n}">${[1, 2, 3].map(l => `<option value="${l}" ${b.l === l ? 'selected' : ''}>Stufe ${l}</option>`).join('')}</select><button data-a="fokus" data-v="${s}" aria-pressed="${!!b.f}">${b.f ? 'Schwerpunkt' : 'Öfter üben'}</button></div>`; };
     const ids = Object.keys(PLAN[k].s), le = einträge[k];
-    return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Für Eltern</h1><claude-share></claude-share></div>
+    return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Verwaltung</h1><claude-share></claude-share></div>
 <div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="${x === k}">${esc(name(x))}</button>`).join('')}<button data-a="punkte" aria-pressed="false">Punkte</button>${Z() ? '<button data-a="zugang" aria-pressed="false">Zugänge</button>' : ''}</div>
 <p>Der Balken zeigt die letzten zehn Aufgaben. Die App hebt die Stufe erst an, wenn ${PLAN[k].auf === 4 ? 'vier' : 'fünf'} Aufgaben hintereinander ohne Hilfe gelingen, verteilt auf mindestens zwei Tage.</p>
 ${!klein(k) && wochen() ? `<p style="margin-top:10px"><b>Noch ${wochen()} Wochen bis zum Probeunterricht (1. bis 3. Juni 2027).</b> Geprüft werden Deutsch und Mathematik. Den Kindern zeigt die App diese Frist nicht.</p>` : ''}
@@ -426,10 +425,10 @@ const TU = {
     let plus = 0; const erst = !stand(k).d[tag()]?.r; if (erst) { plus = gutschreiben(k, ein.lesen, 'Lesetagebuch'); ereignis(k, { t: 'r' }); } kling(true);
     geh(erst ? { n: 'ziel', kids: [k], buch: 1, plus } : { n: 'kind', k });
   },
-  schranke() { geh({ n: 'schranke', x: 13 + Math.floor(Math.random() * 6), y: 14 + Math.floor(Math.random() * 5) }); },
+  schranke() { if (db?.rolle?.admin) TU.tab(KIDS[0]); else geh({ n: 'schranke', x: 13 + Math.floor(Math.random() * 6), y: 14 + Math.floor(Math.random() * 5) }); },
   abmelden() { window.abmelden(); },
   zugang() { geh({ n: 'zugang', wahl: [], liste: null }); ztun(async () => ''); },
-  zwahl(v) { const n = document.getElementById('z_name').value; sicht.wahl = sicht.wahl.includes(v) ? sicht.wahl.filter(x => x !== v) : [...sicht.wahl, v]; zeichne(); document.getElementById('z_name').value = n; },
+  zwahl(v) { const n = document.getElementById('z_name').value; const auto = !n || sicht.wahl.some(x => name(x) === n); sicht.wahl = [v]; zeichne(); document.getElementById('z_name').value = auto ? name(v) : n; },
   zprofil(v) { const [id, k] = v.split('|'), z = sicht.liste.find(x => x.id === id), neu = z.kinder.includes(k) ? z.kinder.filter(x => x !== k) : [...z.kinder, k]; ztun(() => Z().ändern(id, { kinder: neu }).then(() => 'Gespeichert.')); },
   zsperre(v) { const z = sicht.liste.find(x => x.id === v); ztun(() => Z().ändern(v, { aktiv: !z.aktiv }).then(() => z.aktiv ? `${z.name} ist gesperrt.` : `${z.name} ist wieder frei.`)); },
   zpass(v) { const z = sicht.liste.find(x => x.id === v); ztun(() => Z().neuesPasswort(z).then(p => `Neues Passwort für ${z.name}: ${p}`)); },
