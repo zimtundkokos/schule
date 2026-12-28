@@ -1,18 +1,42 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Nur das Familienkonto darf lesen und schreiben, alle anderen gar nichts.
-    function familie() {
+    function admin() {
       return request.auth != null && request.auth.uid == 'HIER_NUTZER_UID';
     }
+    function rolle() {
+      return get(/databases/$(database)/documents/rollen/$(request.auth.uid)).data;
+    }
+    function aktiv() {
+      return request.auth != null && rolle().aktiv == true;
+    }
+    function darf(kind) {
+      return admin() || (aktiv() && kind in rolle().kinder);
+    }
+
+    // Lernstand: Admin und Zugänge, die für dieses Kind freigegeben sind
     match /kinder/{kind} {
-      allow read, write: if familie();
+      allow read, write: if darf(kind);
       match /lesen/{tag} {
-        allow read, write: if familie();
+        allow read, write: if darf(kind);
       }
     }
+    // Nur die Anzahl der Bretter, damit alle gemeinsam sammeln können
+    match /bretter/{kind} {
+      allow read: if admin() || aktiv();
+      allow write: if darf(kind);
+    }
     match /gemeinsam/{ziel} {
-      allow read, write: if familie();
+      allow read: if admin() || aktiv();
+      allow write: if admin();
+    }
+    // Zugänge vergibt nur der Admin
+    match /rollen/{uid} {
+      allow get: if admin() || (request.auth != null && request.auth.uid == uid);
+      allow list, write: if admin();
+    }
+    match /zugaenge/{uid} {
+      allow read, write: if admin();
     }
   }
 }

@@ -3,6 +3,8 @@
 const { gen, B, PLAN } = Inhalt, { TIER, ACC, TEILE, tier, szene } = Bilder;
 const KIDS = KINDER.map(k => k.id), NAME = Object.fromEntries(KINDER.map(k => [k.id, k.name])), GROSSE = KIDS.filter(k => PLAN[k].klasse === 4), klein = k => PLAN[k].klasse === 1;
 const app = document.getElementById('app');
+let ICH = KIDS; const fremd = {}; // ICH: Profile, die dieser Zugang öffnen darf. fremd: Bretter der anderen Kinder, nur die Anzahl.
+const Z = () => window.Zugang; // nur in der Online-Fassung für den Admin vorhanden
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('bh_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('bh_' + k, JSON.stringify(v)); } catch {} } };
 const tag = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -47,7 +49,7 @@ async function sichern(k) {
   if (!db || !bereit[k] || läuft[k] || !offen[k].length) return;
   läuft[k] = true; const teil = [...offen[k]], doc = falten(k, teil);
   try {
-    await db.doc('kinder/' + k).set(doc);
+    await db.doc('kinder/' + k).set(doc); if (db.rolle) await db.doc('bretter/' + k).set({ n: zähle(doc) });
     basis[k] = doc; offen[k] = offen[k].filter(e => !teil.includes(e)); LS.set('st_' + k, doc); LS.set('of_' + k, offen[k]); delete cache[k]; status('ok');
   } catch { status('fehler'); setTimeout(() => sichern(k), 20000); läuft[k] = false; return; }
   läuft[k] = false; if (offen[k].length) sichern(k);
@@ -62,7 +64,14 @@ async function verbinden() {
   try { db = await window.claude?.use?.('db') ?? null; } catch { db = null; }
   if (!db) { clearTimeout(uhr); status('lokal'); return; }
   const aus = e => { clearTimeout(uhr); status('fehler'); };
-  for (const k of KIDS) db.doc('kinder/' + k).onSnapshot(s => {
+  if (db.rolle) {
+    ICH = KIDS.filter(k => db.rolle.kinder.includes(k));
+    if (mis && !mis.kids.every(k => ICH.includes(k))) { mis = null; merken(); }
+    if (sicht.k && !ICH.includes(sicht.k)) sicht = { n: 'start' };
+    for (const k of KIDS) if (!ICH.includes(k)) db.doc('bretter/' + k).onSnapshot(s => { if (s.exists) { fremd[k] = s.data().n || 0; ruhig(); } }, () => {});
+    zeichne();
+  }
+  for (const k of ICH) db.doc('kinder/' + k).onSnapshot(s => {
     if (s.metadata.fromCache || s.metadata.hasPendingWrites) return;
     clearTimeout(uhr);
     basis[k] = s.exists ? { ...neu(k), ...kopie(s.data()) } : neu(k); LS.set('st_' + k, basis[k]); delete cache[k];
@@ -74,7 +83,8 @@ async function verbinden() {
 // Nur Ansichten neu zeichnen, in denen niemand gerade tippt oder rechnet
 const ruhig = () => { if (['start', 'kind'].includes(sicht.n) || (sicht.n === 'eltern' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))) zeichne(); };
 
-const bretter = () => KIDS.reduce((n, k) => n + Object.values(stand(k).d).reduce((m, d) => m + (d.m ? 1 : 0) + (d.r ? 1 : 0), 0), 0);
+const zähle = st => Object.values(st.d).reduce((m, d) => m + (d.m ? 1 : 0) + (d.r ? 1 : 0), 0);
+const bretter = () => KIDS.reduce((n, k) => n + (ICH.includes(k) ? zähle(stand(k)) : fremd[k] || 0), 0);
 const tage = k => Object.values(stand(k).d).filter(d => d.m).length;
 const name = k => stand(k).name || NAME[k];
 const figur = (k, c) => tier(stand(k).tier, stand(k).acc, c);
@@ -236,8 +246,8 @@ const V = {
   start() {
     const n = bretter(), nx = TEILE.find(t => n < t[0]);
     return `<div class="start"><div class="bühne">${szene(n)}<div class="titel"><h1>Schule</h1><p>${nx ? `Noch ${nx[0] - n} ${nx[0] - n === 1 ? 'Brett' : 'Bretter'} bis: ${nx[1]}` : 'Das Baumhaus ist fertig!'}</p></div></div>
-<div class="wahl"><div class="kinder">${KIDS.map(k => `<button data-a="kind" data-v="${k}">${figur(k)}<b>${esc(name(k))}</b></button>`).join('')}</div>
-<div class="fuss"><button class="haupt" data-a="team">${GROSSE.map(k => esc(name(k))).join(' und ')} zusammen</button><button class="klein" data-a="schranke">Für Eltern</button></div><p class="stand" id="stand" role="status">${STAND[speicher]}</p></div></div>`;
+<div class="wahl"><div class="kinder" style="--n:${ICH.length}">${ICH.map(k => `<button data-a="kind" data-v="${k}">${figur(k)}<b>${esc(name(k))}</b></button>`).join('')}</div>
+<div class="fuss">${GROSSE.every(k => ICH.includes(k)) ? `<button class="haupt" data-a="team">${GROSSE.map(k => esc(name(k))).join(' und ')} zusammen</button>` : ''}${db?.rolle && !db.rolle.admin ? '<button class="klein" data-a="abmelden">Abmelden</button>' : '<button class="klein" data-a="schranke">Für Eltern</button>'}</div><p class="stand" id="stand" role="status">${STAND[speicher]}</p></div></div>`;
   },
   kind() {
     const k = sicht.k, st = stand(k), heute = st.d[tag()] || {}, n = tage(k), alt = mis && !mis.frei && mis.d === tag() && mis.kids.length === 1 && mis.kids[0] === k;
@@ -276,12 +286,21 @@ ${ziel.text && ziel.n ? `<p>${n >= ziel.n ? 'Gemeinsames Ziel erreicht' : `Noch 
 <ul class="prüf" id="prüf"></ul><button class="haupt" data-a="buchok" id="buchok">Eintragen</button></div></div>`;
   },
   schranke() { return `<div class="seite" style="max-width:520px"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Für Eltern</h1></div><form class="karte form" id="tor"><label>Kurze Kontrolle: Wie viel ist ${sicht.x} · ${sicht.y}?<input id="torwert" inputmode="numeric" autocomplete="off"></label><p id="torinfo" role="status"></p><button class="haupt">Öffnen</button></form></div>`; },
+  zugang() {
+    const l = sicht.liste, wer = (z, x) => `<button data-a="zprofil" data-v="${z.id}|${x}" aria-pressed="${z.kinder.includes(x)}">${esc(name(x))}</button>`;
+    return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Für Eltern</h1></div>
+<div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="false">${esc(name(x))}</button>`).join('')}<button data-a="zugang" aria-pressed="true">Zugänge</button></div>
+<p>Jeder Zugang öffnet nur die Profile, die du hier freigibst. Der Bereich „Für Eltern“ bleibt bei dir.</p>
+<h2>Neuer Zugang</h2><form class="form" id="zneu" style="max-width:520px"><label>Anmeldename<input id="z_name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required></label>
+<div class="schrank" role="group" aria-label="Profile">${KIDS.map(x => `<button type="button" data-a="zwahl" data-v="${x}" aria-pressed="${sicht.wahl.includes(x)}">${esc(name(x))}</button>`).join('')}</div><button class="haupt" id="z_ok">Zugang anlegen</button></form><p id="z_info" role="status" style="margin-top:12px;font-weight:700">${esc(sicht.info || '')}</p>
+<h2>Vergebene Zugänge</h2>${!l ? '<p>Wird geladen …</p>' : !l.length ? '<p>Noch keine. Auf Geräten der Kinder meldest du dich am besten nicht mit deinem eigenen Zugang an.</p>' : l.map(z => `<div class="zugang"><div><b>${esc(z.name)}</b> ${z.aktiv ? '' : '(gesperrt)'}<br>Passwort: <code>${esc(z.passwort)}</code></div><div class="schrank">${KIDS.map(x => wer(z, x)).join('')}</div><div class="schrank"><button data-a="zsperre" data-v="${z.id}">${z.aktiv ? 'Sperren' : 'Wieder freigeben'}</button><button data-a="zpass" data-v="${z.id}">Neues Passwort</button><button data-a="zweg" data-v="${z.id}">${sicht.weg === z.id ? 'Wirklich löschen? Der Lernstand bleibt.' : 'Löschen'}</button></div></div>`).join('')}</div></div>`;
+  },
   eltern() {
     const k = sicht.k, st = stand(k), z = s => bereich(st, k, s);
     const zeile = s => { const b = z(s), h = b.h.slice(-10), a = [2, 1, 0].map(o => h.filter(x => x[0] === o).length); return `<div class="ber"><div><b>${B[s].n}</b><small>${einschätzung(b)}${b.h.length ? `, zuletzt ${b.h.at(-1)[2].split('-').reverse().slice(0, 2).join('.')}.` : ''}</small></div><div><div class="anteil" role="img" aria-label="${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} noch nicht">${h.length ? `<i style="width:${a[0] * 100 / h.length}%;background:#2c8a4b"></i><i style="width:${a[1] * 100 / h.length}%;background:#ffc83d"></i><i style="width:${a[2] * 100 / h.length}%;background:#d8442f"></i>` : ''}</div><small>${h.length ? `${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} noch nicht` : 'noch keine Aufgaben'}</small></div><select id="st_${s}" data-stufe="${s}" aria-label="Stufe ${B[s].n}">${[1, 2, 3].map(l => `<option value="${l}" ${b.l === l ? 'selected' : ''}>Stufe ${l}</option>`).join('')}</select><button data-a="fokus" data-v="${s}" aria-pressed="${!!b.f}">${b.f ? 'Schwerpunkt' : 'Öfter üben'}</button></div>`; };
     const ids = Object.keys(PLAN[k].s), le = einträge[k];
     return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Für Eltern</h1><claude-share></claude-share></div>
-<div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="${x === k}">${esc(name(x))}</button>`).join('')}</div>
+<div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="${x === k}">${esc(name(x))}</button>`).join('')}${Z() ? '<button data-a="zugang" aria-pressed="false">Zugänge</button>' : ''}</div>
 <p>Der Balken zeigt die letzten zehn Aufgaben. Die App hebt die Stufe erst an, wenn ${PLAN[k].auf === 4 ? 'vier' : 'fünf'} Aufgaben hintereinander ohne Hilfe gelingen, verteilt auf mindestens zwei Tage.</p>
 ${!klein(k) && wochen() ? `<p style="margin-top:10px"><b>Noch ${wochen()} Wochen bis zum Probeunterricht (1. bis 3. Juni 2027).</b> Geprüft werden Deutsch und Mathematik. Den Kindern zeigt die App diese Frist nicht.</p>` : ''}
 <div class="form" style="max-width:340px;margin-top:16px"><label>Name in der App<input id="e_name" value="${esc(st.name)}" maxlength="20"></label></div>
@@ -346,12 +365,25 @@ const TU = {
   },
   schranke() { geh({ n: 'schranke', x: 13 + Math.floor(Math.random() * 6), y: 14 + Math.floor(Math.random() * 5) }); },
   abmelden() { window.abmelden(); },
+  zugang() { geh({ n: 'zugang', wahl: [], liste: null }); ztun(async () => ''); },
+  zwahl(v) { const n = document.getElementById('z_name').value; sicht.wahl = sicht.wahl.includes(v) ? sicht.wahl.filter(x => x !== v) : [...sicht.wahl, v]; zeichne(); document.getElementById('z_name').value = n; },
+  zprofil(v) { const [id, k] = v.split('|'), z = sicht.liste.find(x => x.id === id), neu = z.kinder.includes(k) ? z.kinder.filter(x => x !== k) : [...z.kinder, k]; ztun(() => Z().ändern(id, { kinder: neu }).then(() => 'Gespeichert.')); },
+  zsperre(v) { const z = sicht.liste.find(x => x.id === v); ztun(() => Z().ändern(v, { aktiv: !z.aktiv }).then(() => z.aktiv ? `${z.name} ist gesperrt.` : `${z.name} ist wieder frei.`)); },
+  zpass(v) { const z = sicht.liste.find(x => x.id === v); ztun(() => Z().neuesPasswort(z).then(p => `Neues Passwort für ${z.name}: ${p}`)); },
+  zweg(v) { const z = sicht.liste.find(x => x.id === v); if (sicht.weg !== v) { sicht.weg = v; zeichne(); return; } ztun(() => Z().löschen(z).then(() => `${z.name} ist gelöscht.`)); },
   tab(v) { geh({ n: 'eltern', k: v }); ladeEinträge(v).then(ruhig); },
   fokus(v) { ereignis(sicht.k, { t: 'ber', s: v, f: !bereich(stand(sicht.k), sicht.k, v).f }); zeichne(); },
   async kopiere() { const t = document.getElementById('bericht'), m = document.getElementById('kopiert'); try { await navigator.clipboard.writeText(t.value); m.textContent = 'Kopiert.'; } catch { t.focus(); t.select(); m.textContent = 'Der Text ist markiert, bitte von Hand kopieren.'; } }
 };
+let zlauf = false;
+async function ztun(f) {
+  if (zlauf) return; zlauf = true; const s = sicht; let t; s.weg = null;
+  try { t = await f(); s.gut = true; } catch (e) { t = e?.text || 'Das hat nicht geklappt. Bitte prüfe die Internetverbindung und versuch es noch einmal.'; s.gut = false; }
+  try { s.liste = await Z().liste(); } catch { s.liste ??= []; t = t || 'Die Zugänge konnten nicht geladen werden.'; }
+  zlauf = false; if (sicht === s) { const n = document.getElementById('z_name')?.value; s.info = t; zeichne(); if (!s.gut) document.getElementById('z_name').value = n || ''; }
+}
 app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) TU[b.dataset.a](b.dataset.v); });
-app.addEventListener('submit', e => { e.preventDefault(); if (+document.getElementById('torwert').value === sicht.x * sicht.y) TU.tab(KIDS[0]); else document.getElementById('torinfo').textContent = 'Das stimmt noch nicht.'; });
+app.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'zneu') { const n = document.getElementById('z_name').value, w = [...sicht.wahl]; ztun(async () => { const z = await Z().anlegen(n, w); sicht.wahl = []; return `Zugang angelegt. Anmeldename: ${z.name}, Passwort: ${z.passwort}`; }); } else if (+document.getElementById('torwert').value === sicht.x * sicht.y) TU.tab(KIDS[0]); else document.getElementById('torinfo').textContent = 'Das stimmt noch nicht.'; });
 app.addEventListener('input', e => {
   if (e.target.id === 'blitz') { akt.ein = e.target.value; app.querySelector('[data-a=ok]').disabled = !voll(); }
   else if (sicht.n === 'buch') { sicht.e = { ...buchPrüfen(), d: tag() }; LS.set('entwurf_' + sicht.k, sicht.e); }
