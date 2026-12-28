@@ -1,6 +1,6 @@
 // Ablauf, Speichern und Anpassung des Niveaus.
 {
-const { gen, B, PLAN } = Inhalt, { THEMA, ANLASS, anlass, szene, nische, knopf } = Bilder;
+const { gen, B, PLAN } = Inhalt, { THEMA, ANLASS, anlass, szene, knopf } = Bilder;
 const KIDS = KINDER.map(k => k.id), NAME = Object.fromEntries(KINDER.map(k => [k.id, k.name])), GROSSE = KIDS.filter(k => PLAN[k].klasse === 4), klein = k => PLAN[k].klasse === 1;
 const app = document.getElementById('app');
 let ICH = KIDS; const fremd = {}, fremdName = {}; // ICH: Profile, die dieser Zugang öffnen darf. fremd: Punkte der anderen Kinder, nur Summe und Name.
@@ -84,6 +84,7 @@ async function verbinden() {
   }, aus);
   const lies = (p, f) => db.doc(p).onSnapshot(s => { if (s.metadata.fromCache || s.metadata.hasPendingWrites || notizen.some(n => n.p === p)) return; f(s.exists ? kopie(s.data()) : null); ruhig(); }, aus);
   for (const id of KONTEN) lies('konten/' + id, v => { konten[id] = { ...LEER, ...v }; geladen[id] = true; LS.set('k_' + id, konten[id]); });
+  lies('bilder/start', v => { startbild = v?.bild; LS.set('b_start', v || {}); });
   for (const id of KONTEN) lies('bilder/' + id, v => { bilder[id] = v || {}; LS.set('b_' + id, bilder[id]); });
   lies('gemeinsam/einstellung', v => { ein = { ...STANDARD, ...v }; LS.set('ein', ein); });
   notizenSichern();
@@ -108,10 +109,13 @@ const wochentage = () => { const mo = new Date(); mo.setDate(mo.getDate() - (mo.
 const ziel = () => ein.woche, geschafft = k => wochentage().reduce((n, t) => n + (stand(k).d[t]?.m || 0), 0); // je Woche ab Montag
 function gutschreiben(k, n, w) { if (n > 0) ereignis(k, { t: 'p', n, w }); return Math.max(0, n); }
 const naechste = id => [...konten[id].bel].sort((a, b) => a.p - b.p).find(b => b.p > guthaben(id));
+let startbild = LS.get('b_start', {}).bild;
 const bilder = {}; for (const id of KONTEN) bilder[id] = LS.get('b_' + id, {});
 const tage = k => Object.values(stand(k).d).filter(d => d.m || d.t || d.u).length;
 const name = k => ICH.includes(k) ? stand(k).name || NAME[k] : fremdName[k] || NAME[k];
-const figur = (k, c) => THEMA[th(k)].figur(stand(k).tier, stand(k).acc, c);
+// Eigene Bilder liegen hinter der Anmeldung. Solange für ein Kind keines da ist, steht dort ein Platzhalter.
+const eigen = k => bilder[PLAN[k].konto].figuren?.[imKonto(PLAN[k].konto).indexOf(k)];
+const figur = (k, c = '', art = 'halb') => eigen(k)?.[art] ? `<img class="tier ${c}" src="${esc(eigen(k)[art])}" alt="" draggable="false">` : `<svg class="tier ${c}" viewBox="0 0 200 220" aria-hidden="true"><path d="M22 220 Q24 158 76 146 L124 146 Q176 158 178 220Z M100 142 Q58 138 56 92 L40 84 L54 74 L38 56 L60 56 L56 34 L78 44 L88 22 L102 40 L120 24 L124 44 L146 36 L142 58 L162 62 L146 76 L158 90 L144 94 Q142 138 100 142Z" fill="#e9d9c6" stroke="#2d1236" stroke-width="3.5" stroke-dasharray="9 7" stroke-linejoin="round"/></svg>`;
 
 /* ---------- Mission zusammenstellen ---------- */
 function gewicht(k, s) {
@@ -277,15 +281,15 @@ function körper() {
 const V = {
   start() {
     const kind = db?.rolle && !db.rolle.admin, a = ein.anlass === 'auto' || !ANLASS[ein.anlass] ? anlass() : ein.anlass;
-    return `<div class="start"><div class="bühne">${szene(a)}<div class="titel"><h1 aria-label="LevelUp">${Bilder.logo()}</h1><p>${ANLASS[a]}</p></div>${kind ? '' : '<button class="verwaltung" data-a="schranke">Verwaltung</button>'}</div>
-<div class="wahl"><div class="kinder" style="--n:${ICH.length}">${ICH.map(k => `<button data-a="kind" data-v="${k}" class="k-${th(k)}">${figur(k)}<b>${esc(name(k))}</b></button>`).join('')}</div>
-<div class="fuss">${ICH.some(k => !sterne(k)) ? gesamt(ICH.find(k => !sterne(k))) : ''}${kind ? '<button class="klein" data-a="abmelden">Abmelden</button>' : ''}</div><p class="stand" id="stand" role="status">${STAND[speicher]}</p></div></div>`;
+    return `<div class="start"><div class="bühne">${startbild ? `<img class="szene" src="${esc(startbild)}" alt="Schulweg mit Schulhaus">` : szene(a)}</div><div class="titel"><h1 aria-label="LevelUp">${Bilder.logo()}</h1><p>${ANLASS[a]}</p></div>
+<div class="wahl"><div class="kinder" style="--n:${ICH.length}">${ICH.map(k => `<button data-a="kind" data-v="${k}">${figur(k)}<b>${esc(name(k))}</b></button>`).join('')}</div>
+<div class="fuss">${ICH.some(k => !sterne(k)) ? gesamt(ICH.find(k => !sterne(k))) : ''}${kind ? '<button class="klein" data-a="abmelden">Abmelden</button>' : '<button class="verwaltung" data-a="schranke">Verwaltung</button>'}</div><p class="stand" id="stand" role="status">${STAND[speicher]}</p></div></div>`;
   },
   kind() {
     const k = sicht.k, st = stand(k), kid = PLAN[k].konto, g = guthaben(kid), et = ziel(), m = geschafft(k), st1 = sterne(k), alt = !st1 && liegt(k);
     const fächer = `<div class="fächer">${Object.keys(FACH).filter(f => Object.keys(PLAN[k].s).some(s => B[s].f === f)).map(f => `<button class="${st1 ? 'haupt' : 'neben'}" data-a="fach" data-v="${f}">${FACH[f]}</button>`).join('')}</div>`;
-    return `<div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück zur Startseite">${ik('rück')}</button><h1>Hallo ${esc(st.name)}!</h1><button class="rund" data-a="ton" aria-label="Automatisch vorlesen ${ton(k) ? 'ausschalten' : 'einschalten'}">${ik(ton(k) ? 'ohr' : 'stumm')}</button></div>${leiste(k)}
-<div class="lager${st1 ? '' : ' team'}">${st1 ? `<div class="nische">${nische(th(k))}${figur(k)}</div>` : tafel(kid)}<div class="tun">
+    return `<div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück zur Startseite">${ik('rück')}</button>${st1 ? '' : `<span class="gruß">${figur(k)}</span>`}<h1>Hallo ${esc(st.name)}!</h1><button class="rund" data-a="ton" aria-label="Automatisch vorlesen ${ton(k) ? 'ausschalten' : 'einschalten'}">${ik(ton(k) ? 'ohr' : 'stumm')}</button></div>${leiste(k)}
+<div class="lager${st1 ? '' : ' team'}">${st1 ? `<div class="nische">${figur(k, '', 'ganz')}</div>` : tafel(kid)}<div class="tun">
 ${st1 ? `<div class="karte"><h2>Was möchtest du üben?</h2>${fächer}<p>Jede Runde hat ${PLAN[k].n} kurze Aufgaben und bringt einen Stern.</p></div>
 <div class="karte konto"><h2>Deine Sterne</h2><p><b class="zahl">${g.toLocaleString('de-DE')}</b> ${wort(g, 1)}</p>${reihe(g)}<button class="neben" data-a="konto" data-v="${kid}">Alle Sterne ansehen</button></div>` : `<div class="karte"><h2>Punkte sammeln</h2><div class="etappen" role="img" aria-label="${m} von ${et} geschafft">${Array.from({ length: et }, (_, i) => `<i class="${i < m ? 'da' : i === m ? 'jetzt' : ''}">${i < m ? ik('stern') : i + 1}</i>`).join('')}</div><p>${m >= et ? 'Für diese Woche ist alles geschafft. Am Montag geht es weiter.' : `${m ? `Diese Woche hast du ${m} von ${et} geschafft.` : `Diese Woche warten ${et} Aufgaben auf dich.`} Jede dauert etwa 8 bis 10 Minuten und bringt ${pt(ein.weg)}.`}</p>${m >= et ? '' : `<button class="haupt" data-a="mission">${alt ? 'Weitergehen' : 'Losgehen'}</button>`}</div>
 <div class="karte"><h2>Schulübungen</h2><p>Üben für gute Noten, so oft du magst. Hier gibt es keine Punkte.</p>${fächer}</div>`}</div></div></div>`;
@@ -295,8 +299,8 @@ ${st1 ? `<div class="karte"><h2>Was möchtest du üben?</h2>${fächer}<p>Jede Ru
     return `<div class="spiel"><div class="oben"><button class="rund" data-a="pause" aria-label="Pause machen">${ik('zu')}</button><div class="pfad" role="img" aria-label="Aufgabe ${mis.i + 1} von ${mis.items.length}">${mis.items.map((_, i) => `<i class="${i < mis.i ? 'war' : ''}">${i === mis.i ? figur(a.kid) : ''}</i>`).join('')}${Bilder.ziel(th(a.kid))}</div><button class="rund" data-a="lies" aria-label="Vorlesen">${ik('ohr')}</button></div>${leiste(a.kid)}<div class="blatt">${mis.kids.length > 1 ? `<span class="wer">${esc(name(a.kid))} ist dran</span>` : ''}${a.w ? '<span class="wer">Noch einmal, jetzt klappt es!</span>' : ''}<p id="tonhinweis" class="frage" style="font-size:15px"></p>${körper()}</div></div>`;
   },
   ziel() {
-    const e = sicht, t = th(e.kids[0]), kid = PLAN[e.kids[0]].konto, g = guthaben(kid), st1 = sterne(e.kids[0]);
-    return `<div class="ziel"><div class="bühne">${nische(t)}</div><div class="inhalt"><div class="tiere">${e.kids.map(k => figur(k, 'hüpf')).join('')}</div><h1>${e.plus ? `${pt(e.plus, st1)} geholt!` : 'Geschafft!'}</h1>
+    const e = sicht, kid = PLAN[e.kids[0]].konto, g = guthaben(kid), st1 = sterne(e.kids[0]);
+    return `<div class="ziel"><div class="tiere">${e.kids.map(k => figur(k, '', 'ganz')).join('')}</div><div class="inhalt"><h1>${e.plus ? `${pt(e.plus, st1)} geholt!` : 'Geschafft!'}</h1>
 <p>${e.gut ? `${e.gut} ${e.gut === 1 ? 'Aufgabe' : 'Aufgaben'} hast du ganz allein gelöst.` : ''} ${e.drang ? `Bei ${e.drang} bist du drangeblieben, bis es geklappt hat.` : ''}</p>
 ${st1 ? `<p>Du hast jetzt <b>${pt(g, 1)}</b></p>${reihe(g)}` : leiste(e.kids[0])}
 <button class="haupt" data-a="kind" data-v="${e.kids[0]}">Fertig</button></div></div>`;
@@ -444,6 +448,7 @@ function einrichten(txt) {
     konto(id, { ...konten[id], start: konten[id].start || konten[id].buch.length ? konten[id].start : +c.start || 0, bel: konten[id].bel.length ? konten[id].bel : belohnungen((c.belohnungen || []).join('\n')).filter(b => !b.fehler) });
     if (c.bilder) { bilder[id] = c.bilder; LS.set('b_' + id, c.bilder); notiz('bilder/' + id, c.bilder); }
   });
+  if (v.start) { startbild = v.start; LS.set('b_start', { bild: v.start }); notiz('bilder/start', { bild: v.start }); }
   sicht.info = 'Einrichtung ist übernommen.'; zeichne(); document.getElementById('p_info')?.scrollIntoView({ block: 'center' });
 }
 let zlauf = false;
