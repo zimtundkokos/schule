@@ -87,6 +87,7 @@ async function verbinden() {
   const lies = (p, f) => db.doc(p).onSnapshot(s => { if (s.metadata.fromCache || s.metadata.hasPendingWrites || notizen.some(n => n.p === p)) return; f(s.exists ? kopie(s.data()) : null); ruhig(); }, aus);
   for (const id of KONTEN) lies('konten/' + id, v => { konten[id] = { ...LEER, ...v }; geladen[id] = true; LS.set('k_' + id, konten[id]); });
   notizenSichern();
+  if (db.rolle) { for (const k of ICH) if (!sterne(k)) db.doc(`kinder/${k}/lesen/training`).onSnapshot(s => { if (s.metadata.fromCache || s.metadata.hasPendingWrites) return; trAblage[k] = s.exists ? s.data().s : null; if (!db.rolle.admin && trAblage[k]) trSchlüssel[k] = trAblage[k]; trainingÖffnen(); }, () => {}); trainingLaden(); }
 }
 // Nur Ansichten neu zeichnen, in denen niemand gerade tippt oder rechnet
 const ruhig = () => { if (['start', 'kind', 'konto', 'eltern', 'punkte'].includes(sicht.n) && !(app.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) zeichne(); };
@@ -115,6 +116,39 @@ async function meldungenLaden() {
     if (JSON.stringify(l) !== JSON.stringify(meldungen)) { meldungen = l; LS.set('meldungen', l); ruhig(); }
   } catch {}
 }
+// Training: PDFs zum Herunterladen. Sie liegen verschlüsselt im öffentlichen Ordner, der Schlüssel jedes Kindes nur in seinem geschützten Bereich in Firestore.
+// Der Zugang des Admins öffnet die Schlüssel und legt sie dort ab. training.json und die Dateien erzeugt online/training.mjs.
+const training = {}, trSchlüssel = {}, trAblage = {}, trDatei = {}; let trQuelle = null;
+const bytes = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const auf = async (k, b) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k, b.slice(12)));
+const aufJson = async (k, t) => JSON.parse(new TextDecoder().decode(await auf(k, bytes(t))));
+const trKey = t => crypto.subtle.importKey('raw', bytes(t), 'AES-GCM', false, ['decrypt']);
+async function trainingLaden() {
+  if (!db?.rolle || !window.crypto?.subtle) return;
+  try { const a = await fetch('training.json?t=' + Date.now(), { cache: 'no-store' }); if (a.ok) trQuelle = await a.json(); } catch {}
+  if (!trQuelle) return;
+  if (db.rolle.admin) try {
+    const roh = await crypto.subtle.importKey('raw', new TextEncoder().encode(localStorage.getItem('bh_wer') || ''), 'HKDF', false, ['deriveKey']);
+    Object.assign(trSchlüssel, await aufJson(await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: new TextEncoder().encode('levelup-training') }, roh, { name: 'AES-GCM', length: 256 }, false, ['decrypt']), trQuelle.s));
+  } catch {}
+  trainingÖffnen();
+}
+async function trainingÖffnen() {
+  for (const k of ICH) {
+    const s = trSchlüssel[k]; if (!s || !trQuelle?.l[k]) continue;
+    if (db.rolle.admin && k in trAblage && trAblage[k] !== s) { trAblage[k] = s; db.doc(`kinder/${k}/lesen/training`).set({ s }).catch(() => { delete trAblage[k]; }); }
+    try { const l = await aufJson(await trKey(s), trQuelle.l[k]); if (JSON.stringify(l) !== JSON.stringify(training[k])) { training[k] = l; ruhig(); } } catch {}
+  }
+}
+async function trainingHolen(k, x) {
+  if (trDatei[x.f]) return trDatei[x.f];
+  const a = await fetch(`training/${x.f}.bin`); if (!a.ok) throw Error(a.status);
+  return trDatei[x.f] = new File([await auf(await trKey(trSchlüssel[k]), new Uint8Array(await a.arrayBuffer()))], x.n, { type: 'application/pdf' });
+}
+// Als App auf dem iPhone oder iPad gibt es keinen Downloadordner, dort öffnet sich das Teilen-Fenster mit „In Dateien sichern“ und „Drucken“.
+const alsApp = () => navigator.standalone === true;
+const trZeile = (k, x) => `<div class="tr"><span><b>${esc(x.t)}</b><small>vom ${x.d.split('-').reverse().join('.')}, PDF</small></span><button class="neben" data-a="pdf" data-v="${x.f}" aria-label="${esc(x.t)} herunterladen">Herunterladen</button></div>`;
+const trainingFeld = k => { const l = training[k] || []; return l.length ? `<div class="karte training"><h2>Training</h2><p>Zum Herunterladen und Ausdrucken.</p>${l.slice(0, 3).map(x => trZeile(k, x)).join('')}${l.length > 3 ? `<details><summary>Ältere (${l.length - 3})</summary>${l.slice(3).map(x => trZeile(k, x)).join('')}</details>` : ''}<p id="tr_info" role="status"></p></div>` : ''; };
 const kontoName = id => { const l = imKonto(id); return l.length > 1 ? 'Team ' + l.map(name).join(' & ') : name(l[0]); };
 function notiz(p, v) { notizen = notizen.filter(n => n.p !== p); notizen.push({ p, v }); LS.set('notizen', notizen); notizenSichern(); }
 // Klasse 1 übt frei und bekommt je Runde einen Stern. Das Team sammelt Punkte mit einer festen Zahl Aufgaben je Woche.
@@ -328,7 +362,7 @@ const V = {
 <div class="lager${st1 ? '' : ' team'}">${st1 ? `<div class="nische">${figur(k, '', 'ganz')}</div>` : tafel(kid)}<div class="tun">
 ${st1 ? `<div class="karte"><h2>Was möchtest du üben?</h2>${fächer}<p>Jede Runde hat ${PLAN[k].n} kurze Aufgaben. Wenn alle stimmen, bekommst du einen Stern.</p></div>
 <div class="karte konto"><h2>Deine Sterne</h2><p><b class="zahl">${g.toLocaleString('de-DE')}</b> ${wort(g, 1)}</p>${reihe(g)}<button class="neben" data-a="konto" data-v="${kid}">Alle Sterne ansehen</button></div>` : `<div class="karte"><h2>Punkte sammeln</h2><div class="etappen" role="img" aria-label="${m} von ${et} geschafft">${Array.from({ length: et }, (_, i) => `<i class="${i < m ? 'da' : i === m ? 'jetzt' : ''}">${i < m ? ik('stern') : i + 1}</i>`).join('')}</div><p>${m >= et ? 'Für diese Woche ist alles geschafft. Am Montag geht es weiter.' : `${m ? `Diese Woche hast du ${m} von ${et} geschafft.` : `Diese Woche warten ${et} Aufgaben auf dich.`} Jede dauert etwa 8 bis 10 Minuten und bringt ${pt(ein.weg)}, sobald jede Frage stimmt.${alt ? ` Du bist mittendrin, noch ${zahlwort(alt.items.length - alt.i, 'Frage', 'Fragen')}.` : ''}`}</p>${m >= et ? '' : `<button class="haupt" data-a="mission">${alt ? 'Weitergehen' : 'Losgehen'}</button>`}</div>
-<div class="karte"><h2>Schulübungen</h2><p>Üben für gute Noten, so oft du magst. Hier gibt es keine Punkte.</p>${fächer}</div>`}</div></div></div>`;
+<div class="karte"><h2>Schulübungen</h2><p>Üben für gute Noten, so oft du magst. Hier gibt es keine Punkte.</p>${fächer}</div>${trainingFeld(k)}`}</div></div></div>`;
   },
   spiel() {
     const a = it();
@@ -411,6 +445,16 @@ async function ladeEinträge(k) {
 }
 const TU = {
   heim() { geh({ n: 'start' }); }, woche() { sicht.vor = !sicht.vor; zeichne(); }, kind(v) { geh({ n: 'kind', k: v }); },
+  async pdf(f) {
+    const k = sicht.k, x = training[k].find(x => x.f === f), sag = t => { const el = document.getElementById('tr_info'); if (el) el.textContent = t; };
+    try {
+      if (!trDatei[f]) sag('Wird geladen …');
+      const d = await trainingHolen(k, x);
+      if (alsApp() && navigator.canShare?.({ files: [d] })) { try { await navigator.share({ files: [d] }); sag(''); } catch (e) { sag(e.name === 'AbortError' ? '' : 'Fertig geladen. Bitte tippe noch einmal auf „Herunterladen“.'); } return; }
+      const u = URL.createObjectURL(d), a = document.createElement('a'); a.href = u; a.download = x.n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
+      sag('Heruntergeladen. Du findest das PDF bei deinen Downloads.');
+    } catch { sag('Das hat gerade nicht geklappt. Bitte prüfe die Internetverbindung und versuch es noch einmal.'); }
+  },
   ton() { LS.set('ton_' + sicht.k, !ton(sicht.k)); zeichne(); }, leise() { LS.set('leise', !LS.get('leise', false)); zeichne(); },
   mission() { if (geschafft(sicht.k) < ziel()) beginne(sicht.k); }, fach(v) { beginne(sicht.k, v); },
   pause() { geh({ n: 'kind', k: mis.kids[0] }); },
@@ -508,7 +552,7 @@ async function fassungPrüfen() {
   if (!window.FASSUNG) return;
   try { const a = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }), v = a.ok && (await a.json()).v; neueFassung = v && v !== window.FASSUNG ? v : null; erneuern(); } catch {}
 }
-const nachsehen = () => { meldungenLaden(); fassungPrüfen(); };
+const nachsehen = () => { meldungenLaden(); trainingLaden(); fassungPrüfen(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) nachsehen(); });
 addEventListener('pageshow', e => { if (e.persisted) nachsehen(); });
 setInterval(nachsehen, 6e5);
