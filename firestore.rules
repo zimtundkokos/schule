@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Nur das Familienkonto darf lesen und schreiben, alle anderen gar nichts.
+    function familie() {
+      return request.auth != null && request.auth.uid == 'HIER_NUTZER_UID';
+    }
+    match /kinder/{kind} {
+      allow read, write: if familie();
+      match /lesen/{tag} {
+        allow read, write: if familie();
+      }
+    }
+    match /gemeinsam/{ziel} {
+      allow read, write: if familie();
+    }
+  }
+}

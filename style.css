@@ -1,0 +1,140 @@
+:root{color-scheme:light;--tief:#0f3d3a;--mittel:#1b5a52;--blatt:#fff;--ink:#12302d;--leise:#4c6662;--sonne:#ffc83d;--rot:#d8442f;--hell:#e4f1ea;--linie:#b9d2c8}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--tief);color:var(--ink);font:18px/1.5 Andika,"Comic Neue",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3,.dick{font-family:Grandstander,Andika,Verdana,sans-serif;line-height:1.08;margin:0;font-weight:800;text-wrap:balance}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:16px;min-height:48px;touch-action:manipulation}
+:focus-visible{outline:4px solid #1f93a3;outline-offset:2px}
+.haupt{background:var(--sonne);color:var(--ink);font-family:Grandstander,Andika,sans-serif;font-weight:800;font-size:21px;padding:12px 28px;box-shadow:0 5px 0 #cf9610}
+.haupt:active{transform:translateY(4px);box-shadow:0 1px 0 #cf9610}.haupt:disabled{opacity:.45;cursor:default}
+.neben{background:var(--hell);padding:10px 20px}
+.klein{background:none;color:#fff;text-decoration:underline;text-underline-offset:4px;padding:8px 12px;font-size:16px}
+p{margin:0}
+.tier{display:block;height:auto}
+
+/* Start */
+.start{min-height:100%;display:grid;grid-template-rows:minmax(300px,1fr) auto;position:relative}
+.bühne{position:relative;overflow:hidden}
+.szene{position:absolute;inset:0;width:100%;height:100%}
+.titel{position:absolute;left:max(4vw,16px);top:max(3vh,16px);background:#fff;border-radius:22px;padding:14px 20px 12px;max-width:calc(100% - 32px)}
+.titel h1{font-size:clamp(28px,4.4vw,46px)}
+.titel p{margin-top:6px;font-size:17px}
+.wahl{background:var(--tief);padding:18px max(4vw,16px) 14px;color:#fff}
+.kinder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:1000px;margin:-74px auto 0;position:relative}
+.kinder button{background:#fff;color:var(--ink);padding:12px 8px 14px;border-radius:24px;box-shadow:0 6px 0 #06211f;display:grid;justify-items:center;gap:6px}
+.kinder .tier{width:min(96px,72%)}
+.kinder b{font:800 clamp(19px,2.6vw,26px)/1.1 Grandstander,Andika,sans-serif;overflow-wrap:anywhere}
+.fuss{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;align-items:center;margin-top:16px}
+.fuss .haupt{font-size:18px}
+.stand{font-size:14px;text-align:center;color:#c5dcd5;margin-top:4px}
+
+/* Kind */
+.seite{max-width:980px;margin:0 auto;padding:16px max(3vw,16px) 40px;color:#fff}
+.kopf{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.kopf h1{font-size:clamp(28px,4.4vw,42px);flex:1}
+.rund{width:52px;height:52px;border-radius:50%;background:var(--mittel);color:#fff;flex:none;display:grid;place-items:center;padding:0}
+.rund svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.lager{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:stretch}
+.nische{background:linear-gradient(#ffd27a,#ffb08a);border-radius:28px;display:grid;place-items:end center;padding:18px 18px 0;overflow:hidden}
+.nische .tier{width:min(220px,80%)}
+.tun{display:grid;gap:14px;align-content:start}
+.karte{background:#fff;color:var(--ink);border-radius:24px;padding:18px 20px}
+.karte h2{font-size:25px;margin-bottom:6px}
+.karte .haupt,.karte .neben{margin-top:12px}
+.woche{display:flex;gap:8px;margin-top:10px}
+.woche span{flex:1;text-align:center;font-size:14px}
+.woche i{display:block;height:40px;border-radius:12px;background:var(--hell);margin-bottom:4px;border:2px solid transparent}
+.woche .da i{background:var(--sonne)}.woche .heute i{border-color:var(--ink)}
+.schrank{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.schrank button{background:var(--hell);padding:6px 14px;font-size:16px}
+.schrank [aria-pressed=true]{background:var(--ink);color:#fff}
+.schrank button:disabled{opacity:.5;cursor:default}
+.spiele{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px;margin:8px 0 22px}
+.spiele button{background:#fff;color:var(--ink);text-align:left;padding:12px 16px}
+.spiele b{display:block;font:800 19px/1.2 Grandstander,Andika,sans-serif}.spiele small{font-size:14px;color:var(--leise)}
+
+/* Aufgabe */
+.spiel{min-height:100%;display:grid;grid-template-rows:auto 1fr;max-width:900px;margin:0 auto;padding:10px max(2vw,12px) 14px;gap:10px}
+.oben{display:flex;align-items:center;gap:10px}
+.pfad{flex:1;display:flex;align-items:flex-end;gap:4px;height:64px;padding-bottom:6px}
+.pfad i{flex:1;height:14px;border-radius:7px;background:var(--mittel);position:relative}
+.pfad .war{background:var(--sonne)}
+.pfad .tier{position:absolute;width:38px;bottom:8px;left:50%;margin-left:-19px}
+.blatt{background:#fff;border-radius:28px;padding:clamp(14px,2.6vw,28px);display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;text-align:center}
+.wer{background:var(--sonne);border-radius:12px;padding:3px 14px;font-weight:700}
+.frage:empty{display:none}.frage{font-size:clamp(19px,2.6vw,26px);max-width:34em}
+.gross{font:700 clamp(32px,6.4vw,54px)/1.2 Andika,sans-serif;overflow-wrap:anywhere;white-space:pre-wrap}
+.gross.satz{font-size:clamp(24px,4vw,34px)}
+.story{text-align:left;background:var(--hell);border-radius:18px;padding:14px 18px;max-width:38em;font-size:clamp(17px,2vw,20px);line-height:1.6}
+.story b{display:block}
+.pic{font-size:clamp(84px,16vw,130px);line-height:1.15}
+.opts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}
+.opts button{background:var(--hell);border:3px solid var(--linie);min-width:92px;min-height:64px;padding:8px 20px;font-size:clamp(20px,2.8vw,26px)}
+.opts.lang{flex-direction:column;align-items:stretch;max-width:38em}.opts.lang button{text-align:left;font-size:18px;line-height:1.4;min-height:54px}
+.opts.bild button{font-size:64px;line-height:1.2;padding:8px 22px}
+.opts .weg{opacity:.35;text-decoration:line-through}.opts .ja,.ja{background:#bfe8c8!important;border-color:#2c8a4b!important}
+.nacht{background:#0c2b3a;border-radius:22px;width:100%;padding:26px 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;justify-items:center}
+.nacht button{width:min(118px,100%);aspect-ratio:1;min-height:0;border-radius:50%;background:radial-gradient(#fff6c2 34%,#ffd74f 62%,#ffd74f00 74%);font-weight:700;font-size:clamp(18px,3.6vw,28px);padding:0;animation:flug 5s ease-in-out infinite alternate}
+.nacht button:nth-child(2n){animation-duration:4.1s;animation-direction:alternate-reverse}.nacht button:nth-child(3){animation-duration:6s}
+.nacht .weg{opacity:.25}.nacht .ja{background:radial-gradient(#d9ffe0 40%,#5fdc84 66%,#5fdc8400 76%)!important}
+@keyframes flug{from{transform:translate(-7px,12px)}to{transform:translate(7px,-12px)}}
+.felder{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;font-size:26px}
+.felder>span:not(.gross){display:flex;align-items:center;gap:10px}
+.feld{min-width:92px;min-height:60px;border:3px solid var(--linie);border-radius:14px;background:#fff;font-size:32px;padding:2px 14px;font-weight:700}
+.feld.an{border-color:#1f93a3;background:#e3f6f8}.nein{border-color:var(--rot)!important;background:#ffe5df!important}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%;max-width:560px}
+.pad button{padding:0;background:var(--hell);font-size:25px;font-weight:700;min-height:54px;border-bottom:4px solid var(--linie)}
+.rech{display:inline-grid;gap:4px;font:700 32px/1 Andika,monospace;justify-items:end}
+.rech .z{display:flex;gap:4px;align-items:center}.rech .z span,.rech .z button{width:44px;height:50px;display:grid;place-items:center;padding:0;font-size:32px;min-height:0}
+.rech .z button{border:3px solid var(--linie);border-radius:10px;background:#fff;font-weight:700}.rech .z button.an{border-color:#1f93a3;background:#e3f6f8}
+.rech .merk span{height:24px;font-size:19px;color:var(--rot)}.rech small{font-size:15px;font-weight:400;margin-right:8px;color:var(--leise)}
+.rech .strich{border-top:4px solid var(--ink);padding-top:6px}
+@media(max-width:480px){.rech .z span,.rech .z button{width:38px;height:44px;font-size:27px}.pad button{min-height:50px}}
+.worte{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.worte button{background:var(--hell);border:3px solid var(--linie);padding:6px 14px;font-size:clamp(20px,3vw,26px)}
+.worte .an{background:var(--sonne);border-color:#cf9610}
+.zeile{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;font-size:clamp(21px,3.2vw,28px);row-gap:8px}
+.zeile button{background:none;border-radius:8px;width:34px;min-height:48px;padding:0;font-size:34px;font-weight:700;line-height:1;color:var(--rot);position:relative}
+.zeile button:not(.an)::before{content:"";position:absolute;left:13px;bottom:8px;width:8px;height:8px;border-radius:50%;background:var(--linie)}
+.zeile.wort{font-size:clamp(26px,5vw,42px)}.zeile.wort button{width:26px}.zeile.wort button::before{left:9px!important}
+.ablage{min-height:68px;width:100%;border:3px dashed var(--linie);border-radius:18px;padding:8px}
+input,textarea,select{background:#fff;border:3px solid var(--linie);border-radius:14px;padding:10px 14px;font-size:18px;width:100%;min-height:50px}
+.blitz{max-width:360px;text-align:center;font-size:28px;font-weight:700}.blitz.breit{max-width:620px;font-size:clamp(19px,3vw,26px)}
+.punkte{display:grid;grid-template-columns:repeat(10,minmax(0,34px));gap:6px;justify-content:center;width:100%}
+.punkte i{aspect-ratio:1;border-radius:50%;background:var(--rot)}.punkte i:nth-child(10n+6){margin-left:6px;margin-right:-6px}.punkte i:nth-child(10n+7),.punkte i:nth-child(10n+8),.punkte i:nth-child(10n+9),.punkte i:nth-child(10n){position:relative;left:6px}
+.punkte .leer{background:none;border:3px solid var(--linie)}.punkte .b{background:#1f93a3}.punkte .x{background:#fff;border:3px solid var(--rot);background-image:linear-gradient(45deg,#fff0 44%,var(--rot) 45% 55%,#fff0 56%)}
+.zhaus{width:220px}.zhaus .dach{background:var(--rot);color:#fff;clip-path:polygon(50% 0,100% 100%,0 100%);padding:40px 0 6px;font:800 36px/1 Grandstander,sans-serif}
+.zhaus div:last-child{display:grid;grid-template-columns:1fr 1fr;background:#f3d7b3;padding:12px;gap:12px;font-size:34px;font-weight:700;align-items:center}
+.strahl{width:min(460px,96%);padding:0 10px}.strahl div{position:relative;height:30px;border-bottom:5px solid var(--ink);margin-bottom:4px}.strahl i{position:absolute;bottom:-3px;width:20px;height:20px;border-radius:50%;background:var(--rot);margin-left:-10px}.strahl u{position:absolute;left:50%;bottom:-10px;width:3px;height:16px;background:var(--ink)}.strahl p{display:flex;justify-content:space-between;font-size:18px}
+.tipp{background:#fff1c4;border-radius:16px;padding:10px 18px;max-width:36em}
+.rück{border-radius:16px;padding:12px 20px;max-width:36em;background:var(--hell)}.rück b{font:800 23px/1.2 Grandstander,Andika,sans-serif;display:block}
+.knöpfe{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;padding-top:8px}
+
+/* Ziel */
+.ziel{min-height:100%;display:grid;grid-template-rows:minmax(280px,46vh) auto;color:#fff}
+.ziel .inhalt{padding:22px 16px 34px;display:grid;gap:14px;justify-items:center;text-align:center;align-content:start}
+.ziel h1{font-size:clamp(32px,5vw,48px)}
+.ziel .tiere{display:flex;gap:10px;justify-content:center;margin-top:-110px;position:relative}.ziel .tiere .tier{width:112px}
+.neu{animation:auf 1s ease-out}.hüpf{animation:hüpf .7s ease-out 3}
+@keyframes auf{from{opacity:0;transform:translateY(-60px)}}@keyframes hüpf{50%{transform:translateY(-18px)}}
+.balken{width:min(420px,90vw);height:18px;background:var(--mittel);border-radius:9px;overflow:hidden}.balken i{display:block;height:100%;background:var(--sonne)}
+
+/* Formulare, Eltern */
+.form{display:grid;gap:14px}.form label{display:grid;gap:4px;font-weight:700}.zwei{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+textarea{min-height:170px;line-height:1.6;resize:vertical}
+.prüf{list-style:none;margin:0;padding:0;display:grid;gap:4px}.prüf li::before{content:"○";margin-right:10px;font-weight:700}.prüf .ok::before{content:"✓";color:#2c8a4b}
+.eltern{background:#fff;min-height:100%;color:var(--ink)}.eltern .seite{color:var(--ink);font-size:16px}
+.eltern .rund{background:var(--hell);color:var(--ink)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.tabs button{background:var(--hell);padding:8px 20px}.tabs [aria-pressed=true]{background:var(--ink);color:#fff}
+.eltern h2{font-size:26px;margin:30px 0 10px}
+.ber{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.3fr) 104px 128px;gap:6px 16px;align-items:center;padding:12px 0;border-top:2px solid var(--hell)}
+.ber select{min-height:44px;padding:4px 8px;font-size:16px}.ber b{display:block;line-height:1.3}.ber small{font-size:14px;color:var(--leise)}
+.ber button{background:var(--hell);min-height:44px;padding:4px 10px;font-size:15px}.ber [aria-pressed=true]{background:var(--sonne)}
+.anteil{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--hell)}.anteil i{height:100%}
+@media(max-width:640px){.ber{grid-template-columns:1fr 1fr}.ber>div{grid-column:1/-1}.lager{grid-template-columns:minmax(0,1fr)}.nische{height:190px;padding-bottom:0}.nische .tier{width:120px}.kinder{gap:8px}}
+.eintrag{border-top:2px solid var(--hell);padding:12px 0;max-width:44em;white-space:pre-wrap;overflow-wrap:anywhere}
+.eltern details{margin-top:20px}.eltern p{max-width:44em}
+#bericht{font-size:14px;min-height:220px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:480px){.nacht{padding:26px 4px;gap:2px}@keyframes flug{from{transform:translate(-2px,14px)}to{transform:translate(2px,-14px)}}}
