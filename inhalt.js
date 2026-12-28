@@ -524,7 +524,7 @@ const G = {
   let a = ri(r, 3, 9), b = ri(r, 3, 9), q, z, w, h;
   if (r() < .5) { const f = [1, 10, 100][l - 1]; z = a * b * f; q = `${fmt(a * f)} · ${b}`; w = [(a + 1) * b * f, a * (b + 1) * f, (a - 1) * b * f, z + 2 * f]; h = `Denke an ${a} · ${b === 9 ? 10 : 5} und rechne von dort weiter.` + (f > 1 ? ' Die Nullen hängst du am Ende an.' : ''); }
   else { const f = [1, 10, 100][l - 1]; z = b * f; q = `${fmt(a * b * f)} : ${a}`; w = [(b + 1) * f, (b - 1) * f, (b + 2) * f, a === b ? (b + 3) * f : a * f]; h = `Umkehraufgabe: Was mal ${a} ergibt ${fmt(a * b * f)}?`; }
-  return [{ ...pick(r, fmt(z), w.map(fmt)), fire: 1, q: 'Fang das richtige Glühwürmchen!', big: q, hint: h, loes: `${q} = ${fmt(z)}` }];
+  return [{ ...pick(r, fmt(z), w.map(fmt)), fire: 1, q: 'Tippe das richtige Ergebnis an!', big: q, hint: h, loes: `${q} = ${fmt(z)}` }];
  },
  sach(r, l, k) {
   if (l === 1) { const s = next(SACH, k)(r); return [{ ...pickAll(r, s.re, s.fa), story: s.story, q: s.frage + ' Welche Rechnung passt?', hint: 'Überlege: Wird es mehr, weniger oder wird gerecht verteilt?', loes: `Es passt ${s.re}.` }, { ...num(s.z, { nach: s.e }), story: s.story, q: 'Rechne aus.', big: s.re + ' =', hint: 'Zerlege die Zahlen in Hunderter, Zehner und Einer und rechne in Schritten.', loes: `${s.re} = ${s.z}` }, { ...pickAll(r, s.satz(s.z), s.fs(s.z)), story: s.story, lang: 1, q: s.frage + ' Welcher Antwortsatz passt?', hint: 'Lies noch einmal genau, wonach gefragt wird.', loes: s.satz(s.z) }]; }
@@ -558,14 +558,14 @@ const G = {
   const x = next(BILD.filter(b => l === 1 ? b.w.length < 5 : b.w.length > 4 && b.w.length < 9), k), o = mix(r, BILD.filter(b => b !== x && b.an !== x.an)).slice(0, 1).concat(mix(r, BILD.filter(b => b !== x && b.an === x.an)).slice(0, 1), mix(r, BILD.filter(b => b !== x && b.an !== x.an)).slice(1, 3)).slice(0, 3);
   return [{ ...pick(r, x.p, o.map(b => b.p)), bild: 1, big: x.w, q: 'Lies das Wort. Welches Bild passt?', say: 'Lies das Wort. Welches Bild passt?', hint: 'Lies in Silben: ' + x.sil.join(' - '), loes: x.w }];
  },
- menge(r, l) { const n = l === 1 ? ri(r, 3, 10) : l === 2 ? ri(r, 8, 20) : ri(r, 11, 20); return [{ ...pick(r, n, near(r, n, [-2, -1, 1, 2])), punkte: n, q: 'Wie viele Punkte sind es?', hint: 'Eine halbe Reihe hat 5 Punkte. Eine ganze Reihe hat 10.', loes: `Es sind ${n}.` }]; },
- plus(r, l) { let a, b; if (l === 1) { a = ri(r, 1, 8); b = ri(r, 1, 10 - a); } else if (l === 2) { a = ri(r, 11, 17); b = ri(r, 1, 20 - a); } else { a = ri(r, 4, 9); b = ri(r, 11 - a, 9); } const z = a + b; return [{ ...pick(r, z, near(r, z, [-2, -1, 1, 2])), fire: 1, big: `${a} + ${b}`, q: 'Fang das richtige Glühwürmchen!', say: `Wie viel ist ${a} plus ${b}?`, bilder: [a, b], hint: l === 3 ? `Erst bis zur 10: ${a} + ${10 - a}, dann noch ${b - (10 - a)}.` : 'Zähle die Punkte zusammen.', loes: `${a} + ${b} = ${z}` }]; },
- minus(r, l) { let a, b; if (l === 1) { a = ri(r, 3, 10); b = ri(r, 1, a - 1); } else if (l === 2) { a = ri(r, 12, 19); b = ri(r, 1, a - 10); } else { a = ri(r, 11, 18); b = ri(r, a - 9, 9); } const z = a - b; return [{ ...pick(r, z, near(r, z, [-2, -1, 1, 2])), fire: 1, big: `${a} − ${b}`, q: 'Fang das richtige Glühwürmchen!', say: `Wie viel ist ${a} minus ${b}?`, bilder: [a, -b], hint: l === 3 ? `Erst bis zur 10: ${a} − ${a - 10}, dann noch ${b - (a - 10)} weg.` : 'Die durchgestrichenen Punkte gehen weg.', loes: `${a} − ${b} = ${z}` }]; },
+ menge(r, l) { const n = l === 1 ? ri(r, 3, 10) : l === 2 ? ri(r, 8, 20) : ri(r, 11, 20); return [{ ...pick(r, n, near(r, n, [-2, -1, 1, 2])), punkte: n, q: 'Wie viele Bälle sind es?', hint: 'Eine halbe Reihe hat 5 Bälle. Eine ganze Reihe hat 10.', loes: `Es sind ${n}.` }]; },
+ plus(r, l) { let a, b; if (l === 1) { a = ri(r, 1, 8); b = ri(r, 1, 10 - a); } else if (l === 2) { a = ri(r, 11, 17); b = ri(r, 1, 20 - a); } else { a = ri(r, 4, 9); b = ri(r, 11 - a, 9); } const z = a + b; return [{ ...pick(r, z, near(r, z, [-2, -1, 1, 2])), fire: 1, big: `${a} + ${b}`, q: 'Tippe das richtige Ergebnis an!', say: `Wie viel ist ${a} plus ${b}?`, bilder: [a, b], hint: l === 3 ? `Erst bis zur 10: ${a} + ${10 - a}, dann noch ${b - (10 - a)}.` : 'Zähle die Bälle zusammen.', loes: `${a} + ${b} = ${z}` }]; },
+ minus(r, l) { let a, b; if (l === 1) { a = ri(r, 3, 10); b = ri(r, 1, a - 1); } else if (l === 2) { a = ri(r, 12, 19); b = ri(r, 1, a - 10); } else { a = ri(r, 11, 18); b = ri(r, a - 9, 9); } const z = a - b; return [{ ...pick(r, z, near(r, z, [-2, -1, 1, 2])), fire: 1, big: `${a} − ${b}`, q: 'Tippe das richtige Ergebnis an!', say: `Wie viel ist ${a} minus ${b}?`, bilder: [a, -b], hint: l === 3 ? `Erst bis zur 10: ${a} − ${a - 10}, dann noch ${b - (a - 10)} weg.` : 'Die durchgestrichenen Bälle gehen weg.', loes: `${a} − ${b} = ${z}` }]; },
  haus(r, l) { const n = l === 1 ? ri(r, 4, 7) : l === 2 ? 10 : ri(r, 11, 20), a = l === 3 ? ri(r, Math.max(1, n - 10), 10) : ri(r, 1, n - 1); return [{ t: 'num', q: 'Welche Zahl fehlt im Zahlenhaus?', say: `Im Dach steht ${n}. Unten steht ${a}. Welche Zahl fehlt?`, haus: [n, a], f: [{ a: String(n - a) }], hint: `Zähle von ${a} weiter bis ${n}.`, loes: `${a} + ${n - a} = ${n}` }]; },
  reihe(r, l) { const max = l === 1 ? 10 : 20; if (r() < .5) { const s = l === 3 ? 2 : 1, a = ri(r, 0, max - 4 * s), i = ri(r, 1, 3), z = [0, 1, 2, 3, 4].map(x => a + x * s); return [{ t: 'num', q: 'Welche Zahl fehlt?', big: z.map((x, j) => j === i ? '__' : x).join('  '), f: [{ a: String(z[i]) }], hint: s === 2 ? 'Hier wird immer 2 weitergezählt.' : 'Zähle laut mit.', loes: z.join('  ') }]; } let a = ri(r, 0, max), b; do b = ri(r, 0, max); while (r() > .1 && b === a); return [{ t: 'pick', opts: ['<', '=', '>'], a: a < b ? 0 : a === b ? 1 : 2, q: 'Welches Zeichen passt?', big: `${a}  ▢  ${b}`, say: `${a} und ${b}. Was ist größer?`, hint: 'Das Krokodil frisst immer die größere Zahl.', loes: `${a} ${a < b ? '<' : a === b ? '=' : '>'} ${b}` }]; },
  gesch(r, l) {
-  const max = l === 1 ? 10 : 20, a = ri(r, 3, max - 3), b = ri(r, 1, Math.min(a - 1, max - a, l === 1 ? 4 : 8));
-  const [s, z, re] = one(r, [[`Auf dem Ast sitzen ${a} Vögel. ${b} fliegen weg. Wie viele sind noch da?`, a - b, `${a} − ${b}`], [`Im Korb liegen ${a} Äpfel. ${b} kommen dazu. Wie viele sind es jetzt?`, a + b, `${a} + ${b}`], [`Du hast ${a} Nüsse. Du isst ${b}. Wie viele hast du noch?`, a - b, `${a} − ${b}`], [`${a} Kinder spielen. ${b} Kinder kommen dazu. Wie viele spielen jetzt?`, a + b, `${a} + ${b}`]]);
+  const max = l === 1 ? 10 : 20, a = ri(r, 3, max - 3), b = ri(r, 2, Math.max(2, Math.min(a - 1, max - a, l === 1 ? 4 : 8)));
+  const [s, z, re] = one(r, [[`Im Tor liegen ${a} Bälle. ${b} rollen weg. Wie viele sind noch da?`, a - b, `${a} − ${b}`], [`Das Team hat ${a} Tore. Dann schießt es noch ${b} dazu. Wie viele sind es jetzt?`, a + b, `${a} + ${b}`], [`Du hast ${a} Bälle. Du verschenkst ${b}. Wie viele hast du noch?`, a - b, `${a} − ${b}`], [`${a} Kinder spielen Fußball. ${b} Kinder kommen dazu. Wie viele spielen jetzt?`, a + b, `${a} + ${b}`]]);
   return [{ t: 'num', q: s, say: s, bilder: [a, re.includes('−') ? -b : b], f: [{ a: String(z) }], hint: re.includes('−') ? 'Es werden weniger.' : 'Es werden mehr.', loes: `${re} = ${z}` }];
  }
 };
@@ -573,14 +573,14 @@ const G = {
 // Bereiche: Name | Fach | Spielname
 const B = {};
 for (const [id, n, f, sp] of lines(`
-sub|Schriftliche Subtraktion|m|Bretter absägen
-mul|Schriftliche Multiplikation|m|Türme stapeln
+sub|Schriftliche Subtraktion|m|Regal leer räumen
+mul|Schriftliche Multiplikation|m|Kissen stapeln
 div|Schriftliche Division|m|Gerecht verteilen
-rund|Runden|m|Kugelbahn
+rund|Runden|m|Rauf oder runter
 stell|Stellenwerte|m|Zahlen-Schließfach
 zeit|Zeit|m|Uhrwerk
 einh|Einheiten|m|Messen und Wiegen
-kopf|Kopfrechnen|m|Glühwürmchen fangen
+kopf|Kopfrechnen|m|Kuschel-Rechnen
 sach|Sachaufgaben|m|Knobel-Geschichten
 rs|Rechtschreibung|d|Lücken-Detektiv
 blitz|Wörter aus dem Gedächtnis|d|Blitzwörter
@@ -593,16 +593,16 @@ lesen|Lesen und Antworten|d|Lese-Lichtung
 form|Zeitformen und Wortarten|d|Verwandlungskünstler
 silben|Silbentrennung|d|Silbensäge
 hsu|Heimat- und Sachunterricht|h|Forscherpfad
-anlaut|Laute hören|d|Laute lauschen
-klatsch|Silben klatschen|d|Klatsch-Specht
-bauen|Wörter bauen|d|Wörter bauen
-lesen1|Wörter lesen|d|Bilder finden
-menge|Mengen erkennen|m|Punkte schauen
-plus|Plusaufgaben|m|Glühwürmchen Plus
-minus|Minusaufgaben|m|Glühwürmchen Minus
+anlaut|Laute hören|d|Anpfiff!
+klatsch|Silben klatschen|d|Fanklatschen
+bauen|Wörter bauen|d|Wort-Aufstellung
+lesen1|Wörter lesen|d|Lese-Treffer
+menge|Mengen erkennen|m|Bälle zählen
+plus|Plusaufgaben|m|Elfmeter Plus
+minus|Minusaufgaben|m|Elfmeter Minus
 haus|Zahlen zerlegen|m|Zahlenhaus
-reihe|Zahlenreihe und Vergleich|m|Zahlenweg
-gesch|Rechengeschichten|m|Rechengeschichten`)) B[id] = { n, f, sp };
+reihe|Zahlenreihe und Vergleich|m|Trikotnummern
+gesch|Rechengeschichten|m|Spielgeschichten`)) B[id] = { n, f, sp };
 
 // Startwerte je Kind stehen in kinder.js als "Bereich:Gewicht:Stufe". Höheres Gewicht = kommt öfter dran.
 const start = s => Object.fromEntries(s.split(' ').map(x => { const [i, g, l] = x.split(':'); return [i, { g: +g, l: +l }]; }));

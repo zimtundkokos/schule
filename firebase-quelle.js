@@ -25,7 +25,7 @@ const kurz = n => n.trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe
 const mail = n => n.includes('@') ? n.trim() : kurz(n) + DOMAIN;
 
 const tor = document.createElement('div'); tor.id = 'anmeldung';
-tor.innerHTML = `<form class="karte form"><h1>Schule</h1><p id="a_info">Einen Moment …</p><div class="form" id="a_felder" hidden><label>Anmeldename<input id="a_mail" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label>Passwort<input id="a_pass" type="password" autocomplete="current-password" required></label><button class="haupt">Anmelden</button></div><button type="button" class="neben" id="a_raus" hidden>Mit einem anderen Zugang anmelden</button></form>`;
+tor.innerHTML = `<form class="karte form"><h1 aria-label="LevelUp">${window.Bilder?.logo() || "LevelUp"}</h1><p id="a_info">Einen Moment …</p><div class="form" id="a_felder" hidden><label>Anmeldename<input id="a_mail" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label>Passwort<input id="a_pass" type="password" autocomplete="current-password" required></label><button class="haupt">Anmelden</button></div><button type="button" class="neben" id="a_raus" hidden>Mit einem anderen Zugang anmelden</button></form>`;
 document.body.append(tor);
 const $ = i => tor.querySelector(i), info = t => { $('#a_info').textContent = t; };
 const zeige = (felder, raus, t) => { tor.hidden = false; $('#a_felder').hidden = !felder; $('#a_raus').hidden = !raus; info(t); };

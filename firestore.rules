@@ -21,12 +21,21 @@ service cloud.firestore {
         allow read, write: if darf(kind);
       }
     }
-    // Nur die Anzahl der Bretter, damit alle gemeinsam sammeln können
-    match /bretter/{kind} {
+    // Nur die Punktsumme, damit ein gemeinsames Konto auf allen Geräten stimmt
+    match /punkte/{kind} {
       allow read: if admin() || aktiv();
       allow write: if darf(kind);
     }
-    match /gemeinsam/{ziel} {
+    // Belohnungen und Buchungen: Kinder dürfen nur lesen
+    match /konten/{konto} {
+      allow read: if admin() || aktiv();
+      allow write: if admin();
+    }
+    match /bilder/{konto} {
+      allow read: if admin() || aktiv();
+      allow write: if admin();
+    }
+    match /gemeinsam/{eintrag} {
       allow read: if admin() || aktiv();
       allow write: if admin();
     }

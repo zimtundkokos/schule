@@ -1,16 +1,17 @@
 // Ablauf, Speichern und Anpassung des Niveaus.
 {
-const { gen, B, PLAN } = Inhalt, { TIER, ACC, TEILE, tier, szene } = Bilder;
+const { gen, B, PLAN } = Inhalt, { THEMA, ANLASS, anlass, szene, nische, knopf } = Bilder;
 const KIDS = KINDER.map(k => k.id), NAME = Object.fromEntries(KINDER.map(k => [k.id, k.name])), GROSSE = KIDS.filter(k => PLAN[k].klasse === 4), klein = k => PLAN[k].klasse === 1;
 const app = document.getElementById('app');
-let ICH = KIDS; const fremd = {}; // ICH: Profile, die dieser Zugang öffnen darf. fremd: Bretter der anderen Kinder, nur die Anzahl.
+let ICH = KIDS; const fremd = {}, fremdName = {}; // ICH: Profile, die dieser Zugang öffnen darf. fremd: Punkte der anderen Kinder, nur Summe und Name.
 const Z = () => window.Zugang; // nur in der Online-Fassung für den Admin vorhanden
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('bh_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('bh_' + k, JSON.stringify(v)); } catch {} } };
 const tag = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const vorTagen = n => { const d = new Date(); d.setDate(d.getDate() - n); return tag(d); };
+const th = k => PLAN[k].thema;
 const kopie = o => JSON.parse(JSON.stringify(o));
-const IK = { zu: '<path d="M6 6 L18 18 M18 6 L6 18"/>', rück: '<path d="M15 5 L8 12 L15 19"/>', ohr: '<path d="M4 9 H8 L13 5 V19 L8 15 H4Z M16.500 9 Q19 12 16.500 15 M19 6 Q24 12 19 18"/>', stumm: '<path d="M4 9 H8 L13 5 V19 L8 15 H4Z M17 9 L22 15 M22 9 L17 15"/>' };
+const IK = { stern: '<path fill="currentColor" stroke="none" d="M12 1.500 L15.200 8.200 L22.500 9.100 L17.100 14.100 L18.500 21.400 L12 17.800 L5.500 21.400 L6.900 14.100 L1.500 9.100 L8.800 8.200Z"/>', pokal: '<path fill="currentColor" stroke="none" d="M6 2 H18 V9 Q18 15 13.500 15.500 V19 H17 V22 H7 V19 H10.500 V15.500 Q6 15 6 9Z"/><path stroke-width="2" d="M6 4 H2.500 Q2.500 10 6.500 10.500 M18 4 H21.500 Q21.500 10 17.500 10.500"/>', haken: '<circle cx="12" cy="12" r="11" style="fill:#2fa52f;stroke:none"/><path style="stroke:#fff;stroke-width:3" d="M7 12.500 L10.500 16 L17 8.500"/>', zu: '<path d="M6 6 L18 18 M18 6 L6 18"/>', rück: '<path d="M15 5 L8 12 L15 19"/>', ohr: '<path d="M4 9 H8 L13 5 V19 L8 15 H4Z M16.500 9 Q19 12 16.500 15 M19 6 Q24 12 19 18"/>', stumm: '<path d="M4 9 H8 L13 5 V19 L8 15 H4Z M17 9 L22 15 M22 9 L17 15"/>' };
 const ik = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${IK[n]}</svg>`;
 
 /* ---------- Lernstand: jede Antwort ist ein Ereignis, das genau einmal zählt ---------- */
@@ -31,7 +32,8 @@ function anwenden(st, k, e) {
     }
     st.s[e.s] = b;
   }
-  else if (e.t === 'm' || e.t === 'r') { const d = st.d[e.d] = { ...(st.d[e.d] || {}) }; d[e.t] = (d[e.t] || 0) + 1; }
+  else if (e.t === 'p') { st.p = (st.p || 0) + e.n; const d = st.d[e.d] = { ...(st.d[e.d] || {}) }; d.p = (d.p || 0) + e.n; if (e.s) d.g = [...(d.g || []), e.s]; st.log = [{ d: e.d, n: e.n, w: e.w }, ...(st.log || [])].slice(0, 12); }
+  else if (e.t === 'm' || e.t === 'r' || e.t === 't') { const d = st.d[e.d] = { ...(st.d[e.d] || {}) }; d[e.t] = (d[e.t] || 0) + 1; }
   else if (e.t === 'set') st[e.f] = e.v;
   else if (e.t === 'ber') { const b = kopie(bereich(st, k, e.s)); if ('l' in e) { b.l = e.l; b.c = 0; } if ('f' in e) b.f = e.f; st.s[e.s] = b; }
 }
@@ -44,18 +46,21 @@ function ereignis(k, e) {
   e.i = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); e.d = e.d || tag();
   offen[k].push(e); LS.set('of_' + k, offen[k]); delete cache[k]; sichern(k);
 }
-let db = null, speicher = 'warte', ziel = LS.get('ziel', { text: '', n: 0 }), notizen = LS.get('notizen', []), einträge = {};
+let db = null, speicher = 'warte', notizen = LS.get('notizen', []), einträge = {};
 async function sichern(k) {
   if (!db || !bereit[k] || läuft[k] || !offen[k].length) return;
   läuft[k] = true; const teil = [...offen[k]], doc = falten(k, teil);
   try {
-    await db.doc('kinder/' + k).set(doc); if (db.rolle) await db.doc('bretter/' + k).set({ n: zähle(doc) });
+    await db.doc('kinder/' + k).set(doc); if (db.rolle) await db.doc('punkte/' + k).set({ p: doc.p || 0, n: doc.name || NAME[k] });
     basis[k] = doc; offen[k] = offen[k].filter(e => !teil.includes(e)); LS.set('st_' + k, doc); LS.set('of_' + k, offen[k]); delete cache[k]; status('ok');
   } catch { status('fehler'); setTimeout(() => sichern(k), 20000); läuft[k] = false; return; }
   läuft[k] = false; if (offen[k].length) sichern(k);
 }
+let schreibt = false;
 async function notizenSichern() {
-  while (db && notizen.length) { const n = notizen[0]; try { await db.doc(n.p).set(n.v); } catch { status('fehler'); return; } notizen.shift(); LS.set('notizen', notizen); }
+  if (schreibt) return; schreibt = true;
+  while (db && notizen.length) { const n = notizen[0]; try { await db.doc(n.p).set(n.v); } catch { status('fehler'); setTimeout(notizenSichern, 20000); break; } notizen = notizen.filter(x => x !== n); LS.set('notizen', notizen); }
+  schreibt = false;
 }
 const STAND = { warte: 'Verbindung wird aufgebaut …', ok: 'Fortschritt ist gespeichert, auf allen Geräten.', lokal: 'Fortschritt wird nur auf diesem Gerät gespeichert. Bitte anmelden.', fehler: 'Gerade keine Verbindung. Der Fortschritt bleibt hier gemerkt und wird später gespeichert.' };
 function status(s) { speicher = s; const el = document.getElementById('stand'); if (el) el.textContent = STAND[s]; }
@@ -68,7 +73,7 @@ async function verbinden() {
     ICH = KIDS.filter(k => db.rolle.kinder.includes(k));
     if (mis && !mis.kids.every(k => ICH.includes(k))) { mis = null; merken(); }
     if (sicht.k && !ICH.includes(sicht.k)) sicht = { n: 'start' };
-    for (const k of KIDS) if (!ICH.includes(k)) db.doc('bretter/' + k).onSnapshot(s => { if (s.exists) { fremd[k] = s.data().n || 0; ruhig(); } }, () => {});
+    for (const k of KIDS) if (!ICH.includes(k)) db.doc('punkte/' + k).onSnapshot(s => { if (s.exists) { fremd[k] = s.data().p || 0; fremdName[k] = s.data().n; ruhig(); } }, () => {});
     zeichne();
   }
   for (const k of ICH) db.doc('kinder/' + k).onSnapshot(s => {
@@ -77,17 +82,39 @@ async function verbinden() {
     basis[k] = s.exists ? { ...neu(k), ...kopie(s.data()) } : neu(k); LS.set('st_' + k, basis[k]); delete cache[k];
     bereit[k] = true; status('ok'); sichern(k); ruhig();
   }, aus);
-  db.doc('gemeinsam/ziel').onSnapshot(s => { if (!s.metadata.fromCache && !s.metadata.hasPendingWrites && s.exists) { ziel = { ...s.data() }; LS.set('ziel', ziel); ruhig(); } }, aus);
+  const lies = (p, f) => db.doc(p).onSnapshot(s => { if (s.metadata.fromCache || s.metadata.hasPendingWrites || notizen.some(n => n.p === p)) return; f(s.exists ? kopie(s.data()) : null); ruhig(); }, aus);
+  for (const id of KONTEN) lies('konten/' + id, v => { konten[id] = { ...LEER, ...v }; geladen[id] = true; LS.set('k_' + id, konten[id]); });
+  for (const id of KONTEN) lies('bilder/' + id, v => { bilder[id] = v || {}; LS.set('b_' + id, bilder[id]); });
+  lies('gemeinsam/einstellung', v => { ein = { ...STANDARD, ...v }; LS.set('ein', ein); });
   notizenSichern();
 }
 // Nur Ansichten neu zeichnen, in denen niemand gerade tippt oder rechnet
-const ruhig = () => { if (['start', 'kind'].includes(sicht.n) || (sicht.n === 'eltern' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))) zeichne(); };
+const ruhig = () => { if (['start', 'kind', 'konto'].includes(sicht.n) || (['eltern', 'punkte'].includes(sicht.n) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))) zeichne(); };
 
-const zähle = st => Object.values(st.d).reduce((m, d) => m + (d.m ? 1 : 0) + (d.r ? 1 : 0), 0);
-const bretter = () => KIDS.reduce((n, k) => n + (ICH.includes(k) ? zähle(stand(k)) : fremd[k] || 0), 0);
-const tage = k => Object.values(stand(k).d).filter(d => d.m).length;
-const name = k => stand(k).name || NAME[k];
-const figur = (k, c) => tier(stand(k).tier, stand(k).acc, c);
+// Punktekonten: erspielte Punkte der Kinder plus Buchungen der Eltern
+const KONTEN = [...new Set(KINDER.map(k => k.konto))], LEER = { start: 0, bel: [], buch: [] };
+const STANDARD = { weg: 1, spiel: 1, lesen: 1, max: 4, n: 10, n1: 80, n2: 50, n3: 10, anlass: 'auto' };
+let ein = { ...STANDARD, ...LS.get('ein', {}) };
+const konten = {}, geladen = {}; for (const id of KONTEN) konten[id] = { ...LEER, ...LS.get('k_' + id, {}) };
+const imKonto = id => KIDS.filter(k => PLAN[k].konto === id);
+const guthaben = id => imKonto(id).reduce((n, k) => n + (ICH.includes(k) ? stand(k).p || 0 : fremd[k] || 0), 0) + konten[id].start + konten[id].buch.reduce((n, b) => n + b.n, 0);
+const kontoName = id => { const l = imKonto(id); return l.length > 1 ? 'Team ' + l.map(name).join(' & ') : name(l[0]); };
+function notiz(p, v) { notizen = notizen.filter(n => n.p !== p); notizen.push({ p, v }); LS.set('notizen', notizen); notizenSichern(); }
+// Klasse 1 sammelt Sterne ohne Tagesgrenze, das Team Punkte mit Grenze. Dasselbe Spiel zählt am Tag einmal.
+const sterne = k => !!PLAN[k].sterne, kSterne = id => sterne(imKonto(id)[0]);
+const EINHEIT = [['Punkt', 'Punkte'], ['Stern', 'Sterne']];
+const wort = (n, st) => EINHEIT[+!!st][Math.abs(n) === 1 ? 0 : 1], pt = (n, st) => `${n.toLocaleString('de-DE')} ${wort(n, st)}`;
+const grenze = k => sterne(k) ? Infinity : ein.max;
+function gutschreiben(k, n, w, s) {
+  const h = stand(k).d[tag()] || {}; if (s && h.g?.includes(s)) return 0;
+  n = Math.max(0, Math.min(sterne(k) ? 1 : n, grenze(k) - (h.p || 0))); if (n) ereignis(k, { t: 'p', n, w, ...(s ? { s } : {}) }); return n;
+}
+const länge = k => sterne(k) ? PLAN[k].n : ein.n;
+const naechste = id => [...konten[id].bel].sort((a, b) => a.p - b.p).find(b => b.p > guthaben(id));
+const bilder = {}; for (const id of KONTEN) bilder[id] = LS.get('b_' + id, {});
+const tage = k => Object.values(stand(k).d).filter(d => d.m || d.t).length;
+const name = k => ICH.includes(k) ? stand(k).name || NAME[k] : fremdName[k] || NAME[k];
+const figur = (k, c) => THEMA[th(k)].figur(stand(k).tier, stand(k).acc, c);
 
 /* ---------- Mission zusammenstellen ---------- */
 function gewicht(k, s) {
@@ -109,7 +136,7 @@ function wähle(k, n) {
     const fach = PLAN[k].s.hsu && out.length === n - 1 - (n % 2 ? 0 : 1) ? 'h' : out.length % 2 ? 'd' : 'm';
     const schreib = out.filter(a => PLAN[k].immer?.includes(a.s)).length, muss = fach === 'd' && PLAN[k].immer && schreib < (n > 5 ? 3 : 1);
     const pool = ids.filter(s => B[s].f === fach && (!muss || PLAN[k].immer.includes(s)) && s !== out.at(-1).s && (zahl[s] || 0) < (['lesen', 'sach'].includes(s) ? 1 : 2)).map(s => [s, gewicht(k, s) * (zahl[s] ? .35 : 1)]);
-    let r = Math.random() * pool.reduce((a, x) => a + x[1], 0); nimm((pool.find(x => (r -= x[1]) <= 0) || pool.at(-1))[0]);
+    let r = Math.random() * pool.reduce((a, x) => a + x[1], 0); nimm((pool.find(x => (r -= x[1]) <= 0) || pool.at(-1) || [warm])[0]);
   }
   return out;
 }
@@ -177,12 +204,17 @@ function weiter() {
   still();
   if (akt.j < akt.schritte.length - 1) { akt.j++; schritt(); zeichne(); vorlesen(); return; }
   const a = it(), o = akt.schlecht; ereignis(a.kid, { t: 'a', s: a.s, o, l: a.l }); mis.out.push(o);
-  // Was noch nicht geklappt hat, kommt am Ende noch einmal mit neuen Zahlen oder Wörtern
-  if (o === 0 && mis.extra < 2) { mis.extra++; mis.items.push({ ...aufgabe(a.kid, a.s), l: a.l }); }
+  // Was noch nicht geklappt hat, kommt so lange wieder, bis es richtig gelöst ist. Nach zwei Anläufen eine Stufe leichter.
+  if (o === 0) { mis.extra++; const w = (a.w || 0) + 1; mis.items.push({ ...a, seed: Math.floor(Math.random() * 1e9), w, l: w > 1 ? Math.max(1, a.l - 1) : a.l }); }
   mis.i++;
   if (mis.i >= mis.items.length) {
-    const vor = bretter(); if (!mis.frei) for (const k of mis.kids) ereignis(k, { t: 'm' });
-    const nach = bretter(), e = { n: 'ziel', kids: mis.kids, frei: !!mis.frei, plus: nach - vor, teil: TEILE.find(t => vor < t[0] && nach >= t[0])?.[1] || '', gut: mis.out.filter(x => x === 2).length, drang: mis.out.filter(x => x === 1).length, alle: mis.out.length };
+    let plus = 0;
+    if (mis.frei) plus = gutschreiben(mis.kids[0], ein.spiel, B[mis.frei].sp, mis.frei);
+    else if (mis.kids.length > 1) { // Ein gemeinsamer Punkt, gutgeschrieben bei dem Kind, das heute noch weniger hat
+      const [k] = [...mis.kids].sort((a, b) => (stand(a).d[tag()]?.p || 0) - (stand(b).d[tag()]?.p || 0));
+      plus = gutschreiben(k, ein.weg, 'Teamrunde'); mis.kids.forEach(k => ereignis(k, { t: 't' }));
+    } else { const k = mis.kids[0]; plus = gutschreiben(k, ein.weg, `Etappe ${(stand(k).d[tag()]?.m || 0) + 1}`); ereignis(k, { t: 'm' }); }
+    const e = { n: 'ziel', kids: mis.kids, frei: !!mis.frei, plus, gut: mis.out.filter(x => x === 2).length, drang: mis.out.filter(x => x === 1).length };
     mis = null; akt = null; merken(); kling(true); geh(e); return;
   }
   merken(); lade(); zeichne(); vorlesen();
@@ -208,13 +240,13 @@ function punkte(a, b = 0, feld = 0) { const n = b > 0 ? a + b : a; return `<div 
 function körper() {
   const s = akt.st, f = akt.fertig, e = akt.ein; let h = '';
   if (s.story) h += `<div class="story">${s.titel ? `<b>${s.titel}</b>` : ''}${s.story}</div>`;
-  h += `<p class="frage">${s.q}</p>`;
+  h += `<p class="frage">${s.fire ? THEMA[th(it().kid)].fire : s.q}</p>`;
   if (s.pic) h += `<div class="pic">${s.pic}</div>`;
   if (s.punkte) h += punkte(s.punkte, 0, s.punkte > 10 ? 20 : 10);
   if (s.big && !(s.t === 'num' && s.big.endsWith('='))) h += `<div class="gross ${s.big.length > 16 ? 'satz' : ''}">${s.big}</div>`;
   if (s.t === 'pick') {
     const kl = i => akt.weg.includes(i) ? 'weg' : f && i === s.a ? 'ja' : '';
-    h += `<div class="${s.fire ? 'nacht' : 'opts' + (s.lang ? ' lang' : '') + (s.bild ? ' bild' : '')}">${s.opts.map((o, i) => `<button data-a="wahl" data-v="${i}" class="${kl(i)}" ${akt.weg.includes(i) || f ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`;
+    h += `<div class="${s.fire ? 'nacht' : 'opts' + (s.lang ? ' lang' : '') + (s.bild ? ' bild' : '')}">${s.opts.map((o, i) => `<button data-a="wahl" data-v="${i}" class="${kl(i)}" ${akt.weg.includes(i) || f ? 'disabled' : ''}>${s.fire ? knopf(th(it().kid), i) + `<span>${esc(o)}</span>` : esc(o)}</button>`).join('')}</div>`;
   }
   const feld = i => { const x = s.f[i]; return `${x.vor || ''}<button class="feld ${akt.an === i && !f ? 'an' : ''} ${akt.falsch.includes(i) ? 'nein' : ''}" data-a="feld" data-v="${i}" aria-label="Antwortfeld">${e[i] || '&nbsp;'}</button>${x.nach || ''}`; };
   if (s.t === 'num') {
@@ -244,39 +276,51 @@ function körper() {
 
 const V = {
   start() {
-    const n = bretter(), nx = TEILE.find(t => n < t[0]);
-    return `<div class="start"><div class="bühne">${szene(n)}<div class="titel"><h1>Schule</h1><p>${nx ? `Noch ${nx[0] - n} ${nx[0] - n === 1 ? 'Brett' : 'Bretter'} bis: ${nx[1]}` : 'Das Baumhaus ist fertig!'}</p></div></div>
-<div class="wahl"><div class="kinder" style="--n:${ICH.length}">${ICH.map(k => `<button data-a="kind" data-v="${k}">${figur(k)}<b>${esc(name(k))}</b></button>`).join('')}</div>
+    const a = ein.anlass === 'auto' || !ANLASS[ein.anlass] ? anlass() : ein.anlass;
+    return `<div class="start"><div class="bühne">${szene(a)}<div class="titel"><h1 aria-label="LevelUp">${Bilder.logo()}</h1><p>${ANLASS[a]}</p></div></div>
+<div class="wahl"><div class="kinder" style="--n:${ICH.length}">${ICH.map(k => `<button data-a="kind" data-v="${k}" class="k-${th(k)}">${figur(k)}<b>${esc(name(k))}</b></button>`).join('')}</div>
 <div class="fuss">${GROSSE.every(k => ICH.includes(k)) ? `<button class="haupt" data-a="team">${GROSSE.map(k => esc(name(k))).join(' und ')} zusammen</button>` : ''}${db?.rolle && !db.rolle.admin ? '<button class="klein" data-a="abmelden">Abmelden</button>' : '<button class="klein" data-a="schranke">Für Eltern</button>'}</div><p class="stand" id="stand" role="status">${STAND[speicher]}</p></div></div>`;
   },
   kind() {
-    const k = sicht.k, st = stand(k), heute = st.d[tag()] || {}, n = tage(k), alt = mis && !mis.frei && mis.d === tag() && mis.kids.length === 1 && mis.kids[0] === k;
+    const k = sicht.k, st = stand(k), heute = st.d[tag()] || {}, n = tage(k), kid = PLAN[k].konto, g = guthaben(kid), nx = naechste(kid), voll = (heute.p || 0) >= grenze(k), et = PLAN[k].etappen, m = heute.m || 0, st1 = sterne(k), alt = mis && !mis.frei && mis.d === tag() && mis.kids.length === 1 && mis.kids[0] === k;
     const mo = new Date(); mo.setDate(mo.getDate() - (mo.getDay() + 6) % 7);
-    const wo = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((t, i) => { const d = new Date(mo); d.setDate(d.getDate() + i); const s = tag(d); return [t, st.d[s]?.m || st.d[s]?.r, s === tag()]; }), da = wo.filter(x => x[1]).length;
-    return `<div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück zum Baumhaus">${ik('rück')}</button><h1>Hallo ${esc(klein(k) && st.name === NAME[k] ? 'du' : st.name)}!</h1><button class="rund" data-a="ton" aria-label="Automatisch vorlesen ${ton(k) ? 'ausschalten' : 'einschalten'}">${ik(ton(k) ? 'ohr' : 'stumm')}</button></div>
-<div class="lager"><div class="nische">${figur(k, sicht.jubel ? 'hüpf' : '')}</div><div class="tun">
-<div class="karte"><h2>${heute.m ? 'Dein Weg für heute ist geschafft' : 'Dein Weg für heute'}</h2><p>${heute.m ? 'Das Brett ist am Baumhaus. Morgen geht es weiter.' : `${PLAN[k].n} kurze Aufgaben, dann gibt es ein Brett fürs Baumhaus.`}</p>${heute.m && !alt ? '' : `<button class="haupt" data-a="mission">${alt ? 'Weitergehen' : 'Losgehen'}</button>`}</div>
-${klein(k) ? '' : `<div class="karte"><h2>Lesetagebuch</h2><p>${heute.r ? 'Für heute eingetragen. Dafür gab es ein Brett.' : '10 Seiten lesen und in 3 bis 4 Sätzen erzählen. Auch dafür gibt es ein Brett.'}</p><button class="neben" data-a="buch">${heute.r ? 'Ansehen oder ändern' : 'Eintragen'}</button></div>`}
+    const wo = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((t, i) => { const d = new Date(mo); d.setDate(d.getDate() + i); const s = tag(d); return [t, st.d[s]?.m || st.d[s]?.r || st.d[s]?.t, s === tag()]; }), da = wo.filter(x => x[1]).length;
+    return `<div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück zur Startseite">${ik('rück')}</button><h1>Hallo ${esc(st.name)}!</h1><button class="rund" data-a="ton" aria-label="Automatisch vorlesen ${ton(k) ? 'ausschalten' : 'einschalten'}">${ik(ton(k) ? 'ohr' : 'stumm')}</button></div>
+<div class="lager"><div class="nische">${nische(th(k))}${figur(k)}</div><div class="tun">
+<div class="karte"><h2>${m >= et ? 'Alle Etappen für heute geschafft!' : `Etappe ${m + 1} von ${et}`}</h2><div class="etappen" aria-hidden="true">${Array.from({ length: et }, (_, i) => `<i class="${i < m ? 'da' : i === m ? 'jetzt' : ''}">${i < m ? ik('stern') : i + 1}</i>`).join('')}</div><p>${m >= et ? 'Morgen geht es weiter.' : `${länge(k)} Aufgaben${st1 ? ' für einen Stern' : `, etwa 7 Minuten${voll ? '' : ` für ${pt(ein.weg)}`}`}. Danach kannst du eine Pause machen.`}</p>${m >= et && !alt ? '' : `<button class="haupt" data-a="mission">${alt ? 'Weitergehen' : 'Losgehen'}</button>`}</div>
+<div class="karte konto"><h2>${st1 ? 'Deine Sterne' : 'Euer Punktekonto'}</h2><p><b class="zahl">${g.toLocaleString('de-DE')}</b> ${wort(g, st1)}</p>${st1 ? reihe(g) : `${nx ? `<div class="balken"><i style="width:${Math.max(0, g) * 100 / nx.p}%"></i></div><p>Noch ${nx.p - g} bis: ${esc(nx.t)}</p>` : ''}<p class="leise">${voll ? 'Für heute hast du alle Punkte geholt.' : `Heute kannst du noch ${pt(ein.max - (heute.p || 0))} holen.`}</p>`}<button class="neben" data-a="konto" data-v="${kid}">${st1 ? 'Alle Sterne ansehen' : 'Belohnungen ansehen'}</button></div>
+<div class="karte"><h2>Spiel aussuchen</h2><p>${voll ? 'Du kannst weiterspielen. Punkte gibt es morgen wieder.' : `Jedes Spiel, das du schaffst, bringt ${st1 ? 'einen Stern' : pt(ein.spiel)}.`}</p><button class="neben" data-a="frei">Spiele ansehen</button></div>
+${klein(k) ? '' : `<div class="karte"><h2>Lesetagebuch</h2><p>${heute.r ? 'Für heute eingetragen.' : `10 Seiten lesen und in 3 bis 4 Sätzen erzählen.${voll ? '' : ` Das bringt ${pt(ein.lesen)}.`}`}</p><button class="neben" data-a="buch">${heute.r ? 'Ansehen oder ändern' : 'Eintragen'}</button></div>`}
 <div class="karte"><h2>Diese Woche</h2><p>${da >= 6 ? 'Sechs Lerntage, Wochenziel erreicht!' : `${da} von 6 Lerntagen. Ein Tag ist zum Ausruhen da.`}</p><div class="woche">${wo.map(([t, d, h]) => `<span class="${d ? 'da' : ''} ${h ? 'heute' : ''}"><i></i>${t}</span>`).join('')}</div></div></div></div>
-<div class="karte" style="margin-top:18px"><h2>Dein Tier</h2><div class="schrank">${Object.entries(TIER).map(([t, x]) => `<button data-a="tier" data-v="${t}" aria-pressed="${st.tier === t}">${x.n}</button>`).join('')}</div><div class="schrank"><button data-a="acc" data-v="" aria-pressed="${!st.acc}">Ohne</button>${ACC.map(([z, id, t]) => `<button data-a="acc" data-v="${id}" aria-pressed="${st.acc === id}" ${n < z ? 'disabled' : ''}>${t}${n < z ? ` (nach ${z} ${z === 1 ? 'Weg' : 'Wegen'})` : ''}</button>`).join('')}</div></div>
-<div class="kopf" style="margin:18px 0 0"><button class="klein" data-a="frei">Ein Spiel aussuchen</button></div></div>`;
+<div class="karte" style="margin-top:18px"><h2>${th(k) === 'fussball' ? 'Dein Spieler' : 'Dein Kuscheltier'}</h2><div class="schrank">${Object.entries(THEMA[th(k)].wahl).map(([t, x]) => `<button data-a="tier" data-v="${t}" aria-pressed="${st.tier === t}">${x[0]}</button>`).join('')}</div><div class="schrank"><button data-a="acc" data-v="" aria-pressed="${!st.acc}">Ohne</button>${THEMA[th(k)].acc.map(([z, id, t]) => `<button data-a="acc" data-v="${id}" aria-pressed="${st.acc === id}" ${n < z ? 'disabled' : ''}>${t}${n < z ? ` (nach ${z} ${z === 1 ? 'Weg' : 'Wegen'})` : ''}</button>`).join('')}</div></div></div>`;
   },
   frei() {
-    const k = sicht.k, g = f => Object.keys(PLAN[k].s).filter(s => B[s].f === f).map(s => `<button data-a="übe" data-v="${s}"><b>${B[s].sp}</b><small>${B[s].n}</small></button>`).join('');
-    return `<div class="seite"><div class="kopf"><button class="rund" data-a="kind" data-v="${k}" aria-label="Zurück">${ik('rück')}</button><h1>Such dir ein Spiel aus</h1></div><p style="margin-bottom:16px">Jede Runde hat 5 Aufgaben. Bretter gibt es nur auf dem Weg des Tages.</p><h2>Mathe</h2><div class="spiele">${g('m')}</div><h2>Deutsch</h2><div class="spiele">${g('d')}</div>${PLAN[k].klasse === 4 ? `<h2>HSU</h2>${g('h') ? `<div class="spiele">${g('h')}</div>` : '<p style="margin-top:8px">Der Forscherpfad öffnet bald.</p>'}` : ''}</div>`;
+    const k = sicht.k, g = f => Object.keys(PLAN[k].s).filter(s => B[s].f === f).map(s => `<button data-a="übe" data-v="${s}"><b>${B[s].sp}</b><small>${stand(k).d[tag()]?.g?.includes(s) ? 'Heute geschafft' : B[s].n}</small></button>`).join('');
+    return `<div class="seite"><div class="kopf"><button class="rund" data-a="kind" data-v="${k}" aria-label="Zurück">${ik('rück')}</button><h1>Such dir ein Spiel aus</h1></div><p style="margin-bottom:16px">${sterne(k) ? 'Jedes Spiel bringt dir am Tag einen Stern.' : `Jedes Spiel bringt einmal am Tag ${pt(ein.spiel)}, zusammen bis zu ${pt(ein.max)} am Tag.`} Was noch nicht klappt, kommt wieder, bis du es kannst.</p><h2>Mathe</h2><div class="spiele">${g('m')}</div><h2>Deutsch</h2><div class="spiele">${g('d')}</div>${PLAN[k].klasse === 4 ? `<h2>HSU</h2>${g('h') ? `<div class="spiele">${g('h')}</div>` : '<p style="margin-top:8px">Der Forscherpfad öffnet bald.</p>'}` : ''}</div>`;
   },
   spiel() {
     const a = it();
-    return `<div class="spiel"><div class="oben"><button class="rund" data-a="pause" aria-label="Pause machen">${ik('zu')}</button><div class="pfad" role="img" aria-label="Aufgabe ${mis.i + 1} von ${mis.items.length}">${mis.items.map((_, i) => `<i class="${i < mis.i ? 'war' : ''}">${i === mis.i ? figur(a.kid) : ''}</i>`).join('')}</div><button class="rund" data-a="lies" aria-label="Vorlesen">${ik('ohr')}</button></div><div class="blatt">${mis.kids.length > 1 ? `<span class="wer">${esc(name(a.kid))} ist dran</span>` : ''}<p id="tonhinweis" class="frage" style="font-size:15px"></p>${körper()}</div></div>`;
+    return `<div class="spiel"><div class="oben"><button class="rund" data-a="pause" aria-label="Pause machen">${ik('zu')}</button><div class="pfad" role="img" aria-label="Aufgabe ${mis.i + 1} von ${mis.items.length}">${mis.items.map((_, i) => `<i class="${i < mis.i ? 'war' : ''}">${i === mis.i ? figur(a.kid) : ''}</i>`).join('')}${Bilder.ziel(th(a.kid))}</div><button class="rund" data-a="lies" aria-label="Vorlesen">${ik('ohr')}</button></div><div class="blatt">${mis.kids.length > 1 ? `<span class="wer">${esc(name(a.kid))} ist dran</span>` : ''}${a.w ? '<span class="wer">Noch einmal, jetzt klappt es!</span>' : ''}<p id="tonhinweis" class="frage" style="font-size:15px"></p>${körper()}</div></div>`;
   },
   ziel() {
-    const n = bretter(), nx = TEILE.find(t => n < t[0]), v = TEILE.filter(t => n >= t[0]).at(-1)?.[0] || 0, e = sicht;
-    const neuA = !e.frei && e.plus && e.kids.length === 1 && ACC.find(a => a[0] === tage(e.kids[0]));
-    return `<div class="ziel"><div class="bühne">${szene(n, e.teil, 'xMidYMid')}</div><div class="inhalt"><div class="tiere">${e.kids.map(k => figur(k, 'hüpf')).join('')}</div><h1>${e.frei ? 'Runde geschafft!' : e.teil ? `Neu am Baumhaus: ${e.teil}!` : e.plus > 1 ? `${e.plus} neue Bretter fürs Baumhaus!` : e.plus ? 'Ein neues Brett fürs Baumhaus!' : 'Weg geschafft!'}</h1>
-${e.buch ? '<p>Dein Eintrag ist im Lesetagebuch.</p>' : `<p>${e.gut ? `${e.gut} ${e.gut === 1 ? 'Aufgabe' : 'Aufgaben'} ${e.kids.length > 1 ? 'habt ihr' : 'hast du'} ganz allein gelöst.` : ''} ${e.drang ? `Bei ${e.drang} ${e.kids.length > 1 ? 'seid ihr' : 'bist du'} drangeblieben, bis es geklappt hat.` : ''}</p>`}
-${neuA ? `<p>Du hast etwas für dein Tier gefunden: <b>${neuA[2]}</b></p>` : ''}${nx ? `<div class="balken"><i style="width:${(n - v) / (nx[0] - v) * 100}%"></i></div><p>Als Nächstes: ${nx[1]}</p>` : ''}
-${ziel.text && ziel.n ? `<p>${n >= ziel.n ? 'Gemeinsames Ziel erreicht' : `Noch ${ziel.n - n} ${ziel.n - n === 1 ? 'Brett' : 'Bretter'} bis zum gemeinsamen Ziel`}: <b>${esc(ziel.text)}</b></p>` : ''}
-<button class="haupt" data-a="${e.kids.length > 1 ? 'heim' : 'kind'}" data-v="${e.kids[0]}">Fertig</button></div></div>`;
+    const e = sicht, t = th(e.kids[0]), kid = PLAN[e.kids[0]].konto, g = guthaben(kid), nx = naechste(kid), st1 = sterne(e.kids[0]), hd = stand(e.kids[0]).d[tag()] || {};
+    const neuA = !e.frei && !e.buch && e.kids.length === 1 && hd.m === 1 && !hd.t && THEMA[t].acc.find(a => a[0] === tage(e.kids[0])), du = e.kids.length > 1;
+    return `<div class="ziel"><div class="bühne">${nische(t)}</div><div class="inhalt"><div class="tiere">${e.kids.map(k => figur(k, 'hüpf')).join('')}</div><h1>${e.plus ? `${pt(e.plus, st1)} geholt!` : 'Geschafft!'}</h1>
+${e.buch ? '<p>Dein Eintrag ist im Lesetagebuch.</p>' : `<p>${e.gut ? `${e.gut} ${e.gut === 1 ? 'Aufgabe' : 'Aufgaben'} ${du ? 'habt ihr' : 'hast du'} ganz allein gelöst.` : ''} ${e.drang ? `Bei ${e.drang} ${du ? 'seid ihr' : 'bist du'} drangeblieben, bis es geklappt hat.` : ''}</p>`}
+${e.plus ? '' : `<p>${st1 ? 'Den Stern für dieses Spiel hast du heute schon.' : (hd.p || 0) >= ein.max ? 'Die Punkte für heute sind schon alle geholt. Morgen gibt es wieder neue.' : 'Den Punkt für dieses Spiel hast du heute schon.'}</p>`}${neuA ? `<p>Neu für ${t === 'fussball' ? 'deinen Spieler' : 'dein Kuscheltier'}: <b>${neuA[2]}</b></p>` : ''}
+<p>${st1 ? 'Du hast jetzt' : 'Kontostand:'} <b>${pt(g, st1)}</b></p>${st1 ? reihe(g) : nx ? `<div class="balken"><i style="width:${Math.max(0, g) * 100 / nx.p}%"></i></div><p>Noch ${nx.p - g} bis: ${esc(nx.t)}</p>` : ''}
+<button class="haupt" data-a="${du ? 'heim' : 'kind'}" data-v="${e.kids[0]}">Fertig</button></div></div>`;
+  },
+  konto() {
+    const id = sicht.id, g = guthaben(id), l = [...konten[id].bel].sort((a, b) => a.p - b.p), b = bilder[id], st1 = kSterne(id), team = imKonto(id).length > 1;
+    const log = [...imKonto(id).filter(k => ICH.includes(k)).flatMap(k => (stand(k).log || []).map(x => ({ ...x, w: team ? `${name(k)}: ${x.w}` : x.w }))), ...konten[id].buch].sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 8);
+    const kopf = `<div class="seite"><div class="kopf"><button class="rund" data-a="kind" data-v="${sicht.k}" aria-label="Zurück">${ik('rück')}</button><h1>${st1 ? 'Deine Sterne' : 'Punktekonto'}</h1></div>`;
+    const zeilen = l.length ? `<div class="lohn">${l.map(x => `<div><span class="bild">${b.lohn?.[x.t] ? `<img src="${esc(b.lohn[x.t])}" alt="">` : esc(x.b || '⭐')}</span><div><b>${esc(x.t)}</b><div class="balken"><i style="width:${Math.max(0, Math.min(100, g * 100 / x.p))}%"></i></div></div><span class="rest"><b>${pt(x.p, st1)}</b><br>${g >= x.p ? `<span class="da">erreicht! ${ik('haken')}</span>` : `<span class="noch">noch ${(x.p - g).toLocaleString('de-DE')}</span>`}</span></div>`).join('')}</div>` : '';
+    const zuletzt = log.length ? `<div class="karte"><h2>Zuletzt</h2>${log.map(x => `<p class="buchung"><span>${x.d.split('-').reverse().slice(0, 2).join('.')}. ${esc(x.w)}</span><b>${x.n > 0 ? '+' : ''}${x.n}</b></p>`).join('')}</div>` : '';
+    if (st1) { const pokale = Math.floor(Math.max(0, g) / 10); return `${kopf}<div class="karte stand-gross"><b class="zahl">${g.toLocaleString('de-DE')}</b><span>${wort(g, 1)}</span>${reihe(g)}<p>${pokale ? `Du hast schon ${pokale} ${pokale === 1 ? 'Pokal' : 'Pokale'}! ` : ''}Noch ${pt(10 - Math.max(0, g) % 10, 1)} bis zum nächsten Pokal.</p>${pokale ? `<div class="pokale" aria-hidden="true">${ik('pokal').repeat(Math.min(pokale, 60))}</div>` : ''}</div>${zeilen ? `<div class="karte">${zeilen}</div>` : ''}${zuletzt}</div>`; }
+    const seite = (s, k) => `<div class="${s}">${b[s] ? `<img src="${esc(b[s])}" alt="">` : k ? figur(k) : ''}</div>`, [k1, k2] = imKonto(id);
+    return `${kopf}<div class="tafel"><div class="oberteil">${seite('links', k1)}<div class="mitte"><span class="t1">${team ? 'TEAM' : ''}</span><span class="t2" style="font-size:min(5.4cqw,${Math.round(700 / imKonto(id).map(name).join(' & ').length) / 10}cqw)">${esc(imKonto(id).map(name).join(' & ').toUpperCase())}</span><span class="klecks"><b>${g.toLocaleString('de-DE')}</b><span>${wort(g)}</span></span><span class="t3">${team ? 'Gemeinsames Guthaben' : 'Guthaben'}</span></div>${seite('rechts', k2)}</div>
+${zeilen || '<p style="padding:20px;text-align:center">Hier stehen bald eure Belohnungen.</p>'}<p class="noten"><b>Notenbonus${team ? ' (für beide)' : ''}:</b> Note 1 = ${pt(ein.n1)} · Note 2 = ${pt(ein.n2)} · Note 3 = ${pt(ein.n3)}</p></div>${zuletzt}</div>`;
   },
   buch() {
     const e = { buch: '', von: '', bis: '', text: '', ...sicht.e };
@@ -286,10 +330,25 @@ ${ziel.text && ziel.n ? `<p>${n >= ziel.n ? 'Gemeinsames Ziel erreicht' : `Noch 
 <ul class="prüf" id="prüf"></ul><button class="haupt" data-a="buchok" id="buchok">Eintragen</button></div></div>`;
   },
   schranke() { return `<div class="seite" style="max-width:520px"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Für Eltern</h1></div><form class="karte form" id="tor"><label>Kurze Kontrolle: Wie viel ist ${sicht.x} · ${sicht.y}?<input id="torwert" inputmode="numeric" autocomplete="off"></label><p id="torinfo" role="status"></p><button class="haupt">Öffnen</button></form></div>`; },
+  punkte() {
+    const id = sicht.id, c = konten[id], zahl = (f, t) => `<label>${t}<input id="p_${f}" data-ein="${f}" inputmode="numeric" value="${ein[f]}"></label>`, frei = !db || geladen[id], st1 = kSterne(id);
+    return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Für Eltern</h1></div>
+<div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="false">${esc(name(x))}</button>`).join('')}<button data-a="punkte" aria-pressed="true">Punkte</button>${Z() ? '<button data-a="zugang" aria-pressed="false">Zugänge</button>' : ''}</div>
+<div class="tabs">${KONTEN.map(x => `<button data-a="punkte" data-v="${x}" aria-pressed="${x === id}">${esc(kontoName(x))}: ${guthaben(x).toLocaleString('de-DE')}</button>`).join('')}</div>${frei ? '' : '<p>Das Konto wird noch geladen …</p>'}
+<h2>${st1 ? 'Sterne' : 'Aktueller Stand'}</h2><form class="form reihe" id="pstand"><label>Stand jetzt<input id="p_stand" inputmode="numeric" value="${guthaben(id)}"></label><button class="haupt" ${frei ? '' : 'disabled'}>Stand setzen</button></form><p id="p_info" role="status" style="margin-top:10px;font-weight:700">${esc(sicht.info || '')}</p>
+<h2>${st1 ? 'Sterne' : 'Punkte'} dazugeben</h2><div class="schrank">${st1 ? '' : [1, 2, 3].map(n => `<button data-a="buche" data-v="${ein['n' + n]}|Note ${n}" ${frei ? '' : 'disabled'}>Note ${n} (+${ein['n' + n]})</button>`).join('')}${[1, 2, 3, 4].map(n => `<button data-a="buche" data-v="${n}|${st1 ? 'Extra-Stern' : 'Zettel'}" ${frei ? '' : 'disabled'}>${st1 ? 'Extra' : 'Zettel'} +${n}</button>`).join('')}</div>
+<form class="form" id="pneu" style="max-width:520px;margin-top:14px"><div class="zwei"><label>Anzahl<input id="p_n" inputmode="text" placeholder="zum Beispiel 5 oder -5"></label><label>Wofür?<input id="p_w" maxlength="40"></label></div><button class="haupt" ${frei ? '' : 'disabled'}>Eintragen</button></form>
+<h2>Belohnungen</h2>${c.bel.length ? [...c.bel].sort((a, b) => a.p - b.p).map(b => `<div class="zeile-e"><span>${esc(b.b || '')} <b>${esc(b.t)}</b>, ${pt(b.p, st1)}</span><button data-a="loese" data-v="${esc(b.t)}" ${frei && guthaben(id) >= b.p ? '' : 'disabled'}>${sicht.sicher === b.t ? `Wirklich ${b.p} abziehen?` : 'Einlösen'}</button></div>`).join('') : '<p>Noch keine Belohnungen.</p>'}
+<form class="form" id="pbel" style="margin-top:14px;max-width:520px"><label>Liste bearbeiten: eine Belohnung je Zeile, am Ende die Punkte<textarea id="p_bel" spellcheck="false" placeholder="🍦 Eis essen 60">${esc(c.bel.map(b => `${b.b ? b.b + ' ' : ''}${b.t} ${b.p}`).join('\n'))}</textarea></label><button class="haupt" ${frei ? '' : 'disabled'}>Speichern</button></form>
+<h2>Buchungen</h2>${c.buch.length ? c.buch.slice(0, 30).map(b => `<div class="zeile-e"><span>${b.d.split('-').reverse().join('.')} ${esc(b.w)}: <b>${b.n > 0 ? '+' : ''}${b.n}</b></span><button data-a="storno" data-v="${esc(b.i)}">Rückgängig</button></div>`).join('') : '<p>Noch keine. Punkte aus der App kommen von selbst dazu.</p>'}
+<h2>Was bringt wie viel?</h2><p>Gilt für ${GROSSE.map(k => esc(name(k))).join(' und ')}. Punkte gibt es erst, wenn jede Aufgabe der Runde richtig gelöst ist. ${KIDS.filter(sterne).map(k => esc(name(k))).join('')} bekommt für jede geschaffte Runde einen Stern.</p><div class="form werte">${zahl('n', 'Aufgaben je Etappe (4 bis 14)')}${zahl('weg', 'Punkte je Etappe')}${zahl('spiel', 'Punkte je Spiel')}${zahl('lesen', 'Lesetagebuch')}${zahl('max', 'Höchstens am Tag und Kind')}${zahl('n1', 'Note 1')}${zahl('n2', 'Note 2')}${zahl('n3', 'Note 3')}</div>
+<h2>Startseite</h2><label>Anlass<select id="p_anlass" data-ein="anlass" style="max-width:320px"><option value="auto">Automatisch nach Datum</option>${Object.entries({ silvester: 'Silvester und Neujahr', winter: 'Winter', fasching: 'Fasching', fruehling: 'Frühling', ostern: 'Ostern', sommer: 'Sommer', schulanfang: 'Schulanfang', herbst: 'Herbst', halloween: 'Halloween', advent: 'Advent', weihnachten: 'Weihnachten' }).map(([v, t]) => `<option value="${v}" ${ein.anlass === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+<h2>Einrichtung laden</h2><label>Datei mit Namen, Belohnungen und Bildern<input type="file" id="p_einr" accept=".json,application/json" ${KONTEN.every(x => !db || geladen[x]) ? '' : 'disabled'}></label></div></div>`;
+  },
   zugang() {
     const l = sicht.liste, wer = (z, x) => `<button data-a="zprofil" data-v="${z.id}|${x}" aria-pressed="${z.kinder.includes(x)}">${esc(name(x))}</button>`;
     return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Für Eltern</h1></div>
-<div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="false">${esc(name(x))}</button>`).join('')}<button data-a="zugang" aria-pressed="true">Zugänge</button></div>
+<div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="false">${esc(name(x))}</button>`).join('')}<button data-a="punkte" aria-pressed="false">Punkte</button><button data-a="zugang" aria-pressed="true">Zugänge</button></div>
 <p>Jeder Zugang öffnet nur die Profile, die du hier freigibst. Der Bereich „Für Eltern“ bleibt bei dir.</p>
 <h2>Neuer Zugang</h2><form class="form" id="zneu" style="max-width:520px"><label>Anmeldename<input id="z_name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required></label>
 <div class="schrank" role="group" aria-label="Profile">${KIDS.map(x => `<button type="button" data-a="zwahl" data-v="${x}" aria-pressed="${sicht.wahl.includes(x)}">${esc(name(x))}</button>`).join('')}</div><button class="haupt" id="z_ok">Zugang anlegen</button></form><p id="z_info" role="status" style="margin-top:12px;font-weight:700">${esc(sicht.info || '')}</p>
@@ -300,14 +359,13 @@ ${ziel.text && ziel.n ? `<p>${n >= ziel.n ? 'Gemeinsames Ziel erreicht' : `Noch 
     const zeile = s => { const b = z(s), h = b.h.slice(-10), a = [2, 1, 0].map(o => h.filter(x => x[0] === o).length); return `<div class="ber"><div><b>${B[s].n}</b><small>${einschätzung(b)}${b.h.length ? `, zuletzt ${b.h.at(-1)[2].split('-').reverse().slice(0, 2).join('.')}.` : ''}</small></div><div><div class="anteil" role="img" aria-label="${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} noch nicht">${h.length ? `<i style="width:${a[0] * 100 / h.length}%;background:#2c8a4b"></i><i style="width:${a[1] * 100 / h.length}%;background:#ffc83d"></i><i style="width:${a[2] * 100 / h.length}%;background:#d8442f"></i>` : ''}</div><small>${h.length ? `${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} noch nicht` : 'noch keine Aufgaben'}</small></div><select id="st_${s}" data-stufe="${s}" aria-label="Stufe ${B[s].n}">${[1, 2, 3].map(l => `<option value="${l}" ${b.l === l ? 'selected' : ''}>Stufe ${l}</option>`).join('')}</select><button data-a="fokus" data-v="${s}" aria-pressed="${!!b.f}">${b.f ? 'Schwerpunkt' : 'Öfter üben'}</button></div>`; };
     const ids = Object.keys(PLAN[k].s), le = einträge[k];
     return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Für Eltern</h1><claude-share></claude-share></div>
-<div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="${x === k}">${esc(name(x))}</button>`).join('')}${Z() ? '<button data-a="zugang" aria-pressed="false">Zugänge</button>' : ''}</div>
+<div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="${x === k}">${esc(name(x))}</button>`).join('')}<button data-a="punkte" aria-pressed="false">Punkte</button>${Z() ? '<button data-a="zugang" aria-pressed="false">Zugänge</button>' : ''}</div>
 <p>Der Balken zeigt die letzten zehn Aufgaben. Die App hebt die Stufe erst an, wenn ${PLAN[k].auf === 4 ? 'vier' : 'fünf'} Aufgaben hintereinander ohne Hilfe gelingen, verteilt auf mindestens zwei Tage.</p>
 ${!klein(k) && wochen() ? `<p style="margin-top:10px"><b>Noch ${wochen()} Wochen bis zum Probeunterricht (1. bis 3. Juni 2027).</b> Geprüft werden Deutsch und Mathematik. Den Kindern zeigt die App diese Frist nicht.</p>` : ''}
 <div class="form" style="max-width:340px;margin-top:16px"><label>Name in der App<input id="e_name" value="${esc(st.name)}" maxlength="20"></label></div>
 <h2>Mathe</h2>${ids.filter(s => B[s].f === 'm').map(zeile).join('')}<h2>Deutsch</h2>${ids.filter(s => B[s].f === 'd').map(zeile).join('')}${ids.includes('hsu') ? `<h2>HSU</h2>${zeile('hsu')}` : ''}
 ${klein(k) ? '' : `<h2>Lesetagebuch</h2>${le ? le.length ? le.map(x => `<div class="eintrag"><b>${esc(x.d.split('-').reverse().join('.'))}: ${esc(x.buch)}</b>, Seite ${esc(x.von)} bis ${esc(x.bis)}\n${esc(x.text)}</div>`).join('') : '<p>Noch keine Einträge.</p>' : '<p>Einträge werden geladen …</p>'}`}
 <h2>Lernstand für ChatGPT</h2><p>Kopiere diesen Text in ChatGPT, damit die täglichen Tests zum Üben in der App passen.</p><textarea id="bericht" readonly>${esc(bericht(k))}</textarea><p style="margin-top:10px"><button class="haupt" data-a="kopiere">Text kopieren</button> <span id="kopiert" role="status"></span></p>
-<h2>Gemeinsame Belohnung</h2><p>Bisher ${bretter() === 1 ? 'ist 1 Brett' : `sind ${bretter()} Bretter`} zusammengekommen. Alle Kinder sammeln für dasselbe Ziel.</p><div class="form" style="max-width:520px;margin-top:10px"><label>Was gibt es dann?<input id="e_text" value="${esc(ziel.text)}" placeholder="zum Beispiel ein Pizzaabend" maxlength="60"></label><label>Ab wie vielen Brettern?<input id="e_n" inputmode="numeric" value="${ziel.n || ''}"></label></div>
 <h2>Töne</h2><button class="neben" data-a="leise">${LS.get('leise', false) ? 'Klänge einschalten' : 'Klänge ausschalten'}</button>${window.abmelden ? ' <button class="neben" data-a="abmelden">Auf diesem Gerät abmelden</button>' : ''}</div></div>`;
   }
 };
@@ -323,7 +381,9 @@ function bericht(k) {
 let sicht = { n: 'start' };
 function zeichne() {
   const f = document.activeElement, id = f?.id, p = id === 'blitz' ? f.selectionStart : null;
-  app.innerHTML = V[sicht.n](); document.documentElement.style.background = sicht.n === 'eltern' ? '#fff' : '';
+  app.innerHTML = V[sicht.n]();
+  const kid = sicht.n === 'spiel' ? it().kid : sicht.n === 'ziel' ? sicht.kids[0] : ['kind', 'frei', 'buch', 'konto'].includes(sicht.n) ? sicht.k : null;
+  document.documentElement.dataset.thema = kid ? th(kid) : ['eltern', 'punkte', 'zugang'].includes(sicht.n) ? 'eltern' : 'schule';
   if (id === 'blitz') { const el = document.getElementById('blitz'); if (el) { el.focus(); el.setSelectionRange(p, p); } }
   if (sicht.n === 'buch') buchPrüfen();
 }
@@ -343,8 +403,8 @@ function buchPrüfen() {
 const TU = {
   heim() { geh({ n: 'start' }); }, kind(v) { geh({ n: 'kind', k: v }); }, frei() { geh({ n: 'frei', k: sicht.k }); },
   ton() { LS.set('ton_' + sicht.k, !ton(sicht.k)); zeichne(); }, leise() { LS.set('leise', !LS.get('leise', false)); zeichne(); },
-  mission() { if (mis && !mis.frei && mis.d === tag() && mis.kids.length === 1 && mis.kids[0] === sicht.k) { lade(); geh({ n: 'spiel' }); } else starte({ kids: [sicht.k], items: wähle(sicht.k, PLAN[sicht.k].n) }); },
-  team() { if (mis && mis.d === tag() && mis.kids.length > 1) { lade(); geh({ n: 'spiel' }); return; } const a = wähle(GROSSE[0], 5), b = wähle(GROSSE[1], 5); starte({ kids: [...GROSSE], items: a.flatMap((x, i) => [x, b[i]]) }); },
+  mission() { if (mis && !mis.frei && mis.d === tag() && mis.kids.length === 1 && mis.kids[0] === sicht.k) { lade(); geh({ n: 'spiel' }); } else starte({ kids: [sicht.k], items: wähle(sicht.k, länge(sicht.k)) }); },
+  team() { if (mis && mis.d === tag() && mis.kids.length > 1) { lade(); geh({ n: 'spiel' }); return; } const a = wähle(GROSSE[0], Math.ceil(ein.n / 2)), b = wähle(GROSSE[1], Math.ceil(ein.n / 2)); starte({ kids: [...GROSSE], items: a.flatMap((x, i) => [x, b[i]]) }); },
   'übe'(v) { starte({ kids: [sicht.k], frei: v, items: [0, 1, 2, 3, 4].slice(0, v === 'lesen' ? 2 : 5).map(i => aufgabe(sicht.k, v, i)) }); },
   pause() { const k = mis.kids; if (mis.frei) { mis = null; merken(); } geh(k.length > 1 ? { n: 'start' } : { n: 'kind', k: k[0] }); },
   lies() { sprich(text(akt.st)); }, hilfe() { akt.hilfe = true; if (akt.st.t === 'blitz') akt.phase = 'bereit'; zeichne(); if (ton(it().kid)) sprich(akt.st.hint); },
@@ -356,12 +416,15 @@ const TU = {
   tile(v) { akt.ein.push(+v); zeichne(); }, 'zurück'(v) { akt.ein.splice(+v, 1); zeichne(); },
   blitz() { const m = akt; akt.phase = 'zeigen'; zeichne(); setTimeout(() => { if (akt !== m || akt.phase !== 'zeigen') return; akt.phase = 'tippen'; zeichne(); document.getElementById('blitz')?.focus(); }, akt.st.ms); },
   tier(v) { ereignis(sicht.k, { t: 'set', f: 'tier', v }); zeichne(); }, acc(v) { ereignis(sicht.k, { t: 'set', f: 'acc', v }); zeichne(); },
+  konto(v) { geh({ n: 'konto', id: v, k: sicht.k }); }, punkte(v) { geh({ n: 'punkte', id: v || sicht.id || KONTEN[0] }); },
+  buche(v) { const [n, w] = v.split('|'); buche(+n, w); }, storno(v) { const id = sicht.id, c = konten[id]; konto(id, { ...c, buch: c.buch.filter(b => b.i !== v) }); sicht.info = 'Buchung ist rückgängig gemacht.'; zeichne(); },
+  loese(v) { const b = konten[sicht.id].bel.find(x => x.t === v); if (sicht.sicher !== v) { sicht.sicher = v; zeichne(); return; } sicht.sicher = null; buche(-b.p, `Eingelöst: ${b.t}`); },
   async buch() { const k = sicht.k; sicht = { n: 'buch', k, e: LS.get('entwurf_' + k, null)?.d === tag() ? LS.get('entwurf_' + k) : {} }; const leer = !sicht.e.d; geh(sicht); const l = await ladeEinträge(k), h = l.find(x => x.d === tag()); if (leer && sicht.n === 'buch' && sicht.k === k && !document.getElementById('t_buch').value && !document.getElementById('t_text').value) { sicht.e = h || { buch: l[0]?.buch || '', von: l[0]?.bis ? String(+l[0].bis + 1) : '' }; zeichne(); } },
   buchok() {
-    const k = sicht.k, e = { ...buchPrüfen(), d: tag() }, vor = bretter(), l = LS.get('lesen_' + k, []).filter(x => x.d !== e.d); l.unshift(e); LS.set('lesen_' + k, l.slice(0, 60));
+    const k = sicht.k, e = { ...buchPrüfen(), d: tag() }, l = LS.get('lesen_' + k, []).filter(x => x.d !== e.d); l.unshift(e); LS.set('lesen_' + k, l.slice(0, 60));
     notizen.push({ p: `kinder/${k}/lesen/${e.d}`, v: e }); LS.set('notizen', notizen); LS.set('entwurf_' + k, null); notizenSichern();
-    if (!stand(k).d[tag()]?.r) ereignis(k, { t: 'r' }); const nach = bretter(); kling(true);
-    geh(nach > vor ? { n: 'ziel', kids: [k], buch: 1, plus: nach - vor, teil: TEILE.find(t => vor < t[0] && nach >= t[0])?.[1] || '' } : { n: 'kind', k });
+    let plus = 0; const erst = !stand(k).d[tag()]?.r; if (erst) { plus = gutschreiben(k, ein.lesen, 'Lesetagebuch'); ereignis(k, { t: 'r' }); } kling(true);
+    geh(erst ? { n: 'ziel', kids: [k], buch: 1, plus } : { n: 'kind', k });
   },
   schranke() { geh({ n: 'schranke', x: 13 + Math.floor(Math.random() * 6), y: 14 + Math.floor(Math.random() * 5) }); },
   abmelden() { window.abmelden(); },
@@ -375,6 +438,31 @@ const TU = {
   fokus(v) { ereignis(sicht.k, { t: 'ber', s: v, f: !bereich(stand(sicht.k), sicht.k, v).f }); zeichne(); },
   async kopiere() { const t = document.getElementById('bericht'), m = document.getElementById('kopiert'); try { await navigator.clipboard.writeText(t.value); m.textContent = 'Kopiert.'; } catch { t.focus(); t.select(); m.textContent = 'Der Text ist markiert, bitte von Hand kopieren.'; } }
 };
+// Zehnerreihe Sterne bis zum nächsten Pokal
+const reihe = g => `<div class="sterne" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${i < Math.max(0, g) % 10 ? 'da' : ''}">${ik('stern')}</i>`).join('')}</div>`;
+function konto(id, v) { konten[id] = v; LS.set('k_' + id, v); notiz('konten/' + id, v); }
+function buche(n, w) {
+  const id = sicht.id, c = konten[id]; let buch = [{ i: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d: tag(), n, w }, ...c.buch], start = c.start;
+  if (buch.length > 300) { start += buch.slice(300).reduce((s, b) => s + b.n, 0); buch = buch.slice(0, 300); }
+  konto(id, { ...c, start, buch }); sicht.info = `${n > 0 ? '+' : ''}${n} eingetragen: ${w}. Neuer Stand: ${pt(guthaben(id), kSterne(id))}.`; sicht.sicher = null; zeichne();
+}
+const belohnungen = t => t.split('\n').map(z => z.trim()).filter(Boolean).map(z => { const m = z.match(/^(\p{Extended_Pictographic}[\p{Extended_Pictographic}\u200d\ufe0f]*)?\s*(.+?)[\s:=]+([\d.]+)(?:\s*Punkte?)?$/u); return m && +m[3].replace(/\./g, '') > 0 ? { b: m[1] || '', t: m[2], p: +m[3].replace(/\./g, '') } : { fehler: z }; });
+const FORM = {
+  pneu() { const n = parseInt(document.getElementById('p_n').value.replace('−', '-')), w = document.getElementById('p_w').value.trim(); if (n) buche(n, w || 'Eintrag'); else document.getElementById('p_info').textContent = 'Bitte gib eine Zahl ein.'; },
+  pbel() { const l = belohnungen(document.getElementById('p_bel').value), f = l.find(x => x.fehler); if (f) { document.getElementById('p_info').textContent = `Diese Zeile verstehe ich nicht: ${f.fehler}`; document.getElementById('p_info').scrollIntoView({ block: 'center' }); return; } konto(sicht.id, { ...konten[sicht.id], bel: l }); sicht.info = 'Belohnungen sind gespeichert.'; zeichne(); },
+  pstand() { const n = parseInt(document.getElementById('p_stand').value.replace(/\./g, '')), d = n - guthaben(sicht.id); if (isNaN(n)) document.getElementById('p_info').textContent = 'Bitte gib eine Zahl ein.'; else if (d) buche(d, 'Stand angepasst'); else document.getElementById('p_info').textContent = 'Der Stand stimmt schon.'; }
+};
+// Einrichtungsdatei: { namen: [], konten: [{ start, belohnungen: [], bilder: { links, rechts, lohn } }] }. Der Punktestand bleibt, wenn schon Buchungen da sind.
+function einrichten(txt) {
+  let v; try { v = JSON.parse(txt); if (!Array.isArray(v.konten)) throw 0; } catch { sicht.info = 'Diese Datei ist keine Einrichtung für die App.'; zeichne(); return; }
+  KIDS.forEach((k, i) => { const n = v.namen?.[i]; if (n && n !== name(k)) ereignis(k, { t: 'set', f: 'name', v: String(n).slice(0, 20) }); });
+  KONTEN.forEach((id, i) => {
+    const c = v.konten[i]; if (!c) return;
+    konto(id, { ...konten[id], start: konten[id].start || konten[id].buch.length ? konten[id].start : +c.start || 0, bel: belohnungen((c.belohnungen || []).join('\n')).filter(b => !b.fehler) });
+    if (c.bilder) { bilder[id] = c.bilder; LS.set('b_' + id, c.bilder); notiz('bilder/' + id, c.bilder); }
+  });
+  sicht.info = 'Einrichtung ist übernommen.'; zeichne(); document.getElementById('p_info')?.scrollIntoView({ block: 'center' });
+}
 let zlauf = false;
 async function ztun(f) {
   if (zlauf) return; zlauf = true; const s = sicht; let t; s.weg = null;
@@ -383,7 +471,7 @@ async function ztun(f) {
   zlauf = false; if (sicht === s) { const n = document.getElementById('z_name')?.value; s.info = t; zeichne(); if (!s.gut) document.getElementById('z_name').value = n || ''; }
 }
 app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) TU[b.dataset.a](b.dataset.v); });
-app.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'zneu') { const n = document.getElementById('z_name').value, w = [...sicht.wahl]; ztun(async () => { const z = await Z().anlegen(n, w); sicht.wahl = []; return `Zugang angelegt. Anmeldename: ${z.name}, Passwort: ${z.passwort}`; }); } else if (+document.getElementById('torwert').value === sicht.x * sicht.y) TU.tab(KIDS[0]); else document.getElementById('torinfo').textContent = 'Das stimmt noch nicht.'; });
+app.addEventListener('submit', e => { e.preventDefault(); if (FORM[e.target.id]) FORM[e.target.id](); else if (e.target.id === 'zneu') { const n = document.getElementById('z_name').value, w = [...sicht.wahl]; ztun(async () => { const z = await Z().anlegen(n, w); sicht.wahl = []; return `Zugang angelegt. Anmeldename: ${z.name}, Passwort: ${z.passwort}`; }); } else if (+document.getElementById('torwert').value === sicht.x * sicht.y) TU.tab(KIDS[0]); else document.getElementById('torinfo').textContent = 'Das stimmt noch nicht.'; });
 app.addEventListener('input', e => {
   if (e.target.id === 'blitz') { akt.ein = e.target.value; app.querySelector('[data-a=ok]').disabled = !voll(); }
   else if (sicht.n === 'buch') { sicht.e = { ...buchPrüfen(), d: tag() }; LS.set('entwurf_' + sicht.k, sicht.e); }
@@ -392,7 +480,8 @@ app.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.stufe) ereignis(sicht.k, { t: 'ber', s: t.dataset.stufe, l: +t.value });
   else if (t.id === 'e_name') { ereignis(sicht.k, { t: 'set', f: 'name', v: t.value.trim() || NAME[sicht.k] }); app.querySelector('.tabs [aria-pressed=true]').textContent = name(sicht.k); }
-  else if (t.id === 'e_text' || t.id === 'e_n') { ziel = { text: document.getElementById('e_text').value.trim(), n: Math.max(0, parseInt(document.getElementById('e_n').value) || 0) }; LS.set('ziel', ziel); notizen.push({ p: 'gemeinsam/ziel', v: ziel }); LS.set('notizen', notizen); notizenSichern(); }
+  else if (t.id === 'p_einr') { t.files[0]?.text().then(einrichten); }
+  else if (t.dataset.ein) { const f = t.dataset.ein, z = Math.max(0, parseInt(t.value) || 0); ein = { ...ein, [f]: f === 'anlass' ? t.value : f === 'n' ? Math.min(14, Math.max(4, z)) : z }; if (f !== 'anlass') t.value = ein[f]; LS.set('ein', ein); notiz('gemeinsam/einstellung', ein); }
 });
 addEventListener('keydown', e => {
   if (sicht.n !== 'spiel' || !akt || e.ctrlKey || e.metaKey) return;

@@ -1,4 +1,10 @@
-:root{color-scheme:light;--tief:#0f3d3a;--mittel:#1b5a52;--blatt:#fff;--ink:#12302d;--leise:#4c6662;--sonne:#ffc83d;--rot:#d8442f;--hell:#e4f1ea;--linie:#b9d2c8}
+:root{color-scheme:light;--auf:#fff;--kante:#cf9610;--tief:#1f5f8b;--mittel:#184b70;--blatt:#fff;--ink:#12302d;--leise:#4c6662;--sonne:#ffc83d;--rot:#d8442f;--hell:#e4f1ea;--linie:#b9d2c8}
+:root[data-thema=kuschel]{--tief:#f7b6d0;--mittel:#ee93b8;--auf:#4a1d42;--ink:#43203f;--leise:#7a4b70;--sonne:#ffd84d;--kante:#dba61d;--hell:#fff0f6;--linie:#f0bdd3}
+:root[data-thema=fussball]{--tief:#2f8f43;--mittel:#1f6d31;--auf:#fff;--ink:#14263f;--leise:#475a75;--sonne:#ffd42e;--kante:#c99a08;--hell:#e8f2fd;--linie:#b7cfe8}
+:root[data-thema=eltern]{--hell:#eaf1f6;--linie:#c3d3df;--ink:#17303f;--leise:#4d6372}
+[data-thema=kuschel] body{background:var(--tief) radial-gradient(circle at 50% 50%,#fbc9dd 0 26%,#fbc9dd00 27%) 0 0/340px 340px}
+[data-thema=fussball] body{background:repeating-linear-gradient(90deg,#2f8f43 0 110px,#348f3f00 110px 220px),#38a04d}
+[data-thema=eltern] body{background:#fff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--tief);color:var(--ink);font:18px/1.5 Andika,"Comic Neue",Verdana,sans-serif;overflow-x:clip}
@@ -6,10 +12,10 @@ h1,h2,h3,.dick{font-family:Grandstander,Andika,Verdana,sans-serif;line-height:1.
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:16px;min-height:48px;touch-action:manipulation}
 :focus-visible{outline:4px solid #1f93a3;outline-offset:2px}
-.haupt{background:var(--sonne);color:var(--ink);font-family:Grandstander,Andika,sans-serif;font-weight:800;font-size:21px;padding:12px 28px;box-shadow:0 5px 0 #cf9610}
-.haupt:active{transform:translateY(4px);box-shadow:0 1px 0 #cf9610}.haupt:disabled{opacity:.45;cursor:default}
+.haupt{background:var(--sonne);color:var(--ink);font-family:Grandstander,Andika,sans-serif;font-weight:800;font-size:21px;padding:12px 28px;box-shadow:0 5px 0 var(--kante)}
+.haupt:active{transform:translateY(4px);box-shadow:0 1px 0 var(--kante)}.haupt:disabled{opacity:.45;cursor:default}
 .neben{background:var(--hell);padding:10px 20px}
-.klein{background:none;color:#fff;text-decoration:underline;text-underline-offset:4px;padding:8px 12px;font-size:16px}
+.klein{background:none;color:var(--auf);text-decoration:underline;text-underline-offset:4px;padding:8px 12px;font-size:16px}
 p{margin:0}
 .tier{display:block;height:auto}
 
@@ -17,27 +23,27 @@ p{margin:0}
 .start{min-height:100%;display:grid;grid-template-rows:minmax(300px,1fr) auto;position:relative}
 .bühne{position:relative;overflow:hidden}
 .szene{position:absolute;inset:0;width:100%;height:100%}
-.titel{position:absolute;left:max(4vw,16px);top:max(3vh,16px);background:#fff;border-radius:22px;padding:14px 20px 12px;max-width:calc(100% - 32px)}
-.titel h1{font-size:clamp(28px,4.4vw,46px)}
-.titel p{margin-top:6px;font-size:17px}
-.wahl{background:var(--tief);padding:18px max(4vw,16px) 14px;color:#fff}
+.titel{position:absolute;left:max(4vw,16px);top:max(3vh,16px);max-width:calc(100% - 32px)}
+.titel h1{line-height:0}.logo{width:clamp(190px,30vw,330px);height:auto;overflow:visible}.form .logo{width:min(320px,100%)}
+.titel p{margin-top:8px;font-size:17px;background:#fff;color:var(--ink);border-radius:99px;padding:4px 16px;width:max-content;max-width:100%}
+.wahl{background:var(--tief);padding:18px max(4vw,16px) 14px;color:var(--auf)}
 .kinder{display:grid;justify-content:center;grid-template-columns:repeat(var(--n,3),minmax(0,324px));gap:14px;max-width:1000px;margin:-74px auto 0;position:relative}
-.kinder button{background:#fff;color:var(--ink);padding:12px 8px 14px;border-radius:24px;box-shadow:0 6px 0 #06211f;display:grid;justify-items:center;gap:6px}
-.kinder .tier{width:min(96px,72%)}
+.kinder button{background:#fff;color:var(--ink);padding:12px 8px 14px;border-radius:24px;box-shadow:0 6px 0 #0d3550;display:grid;justify-items:center;gap:6px}
+.kinder .tier{height:118px;width:100%}.k-kuschel{background:#ffd6e6!important;color:#43203f!important}.k-fussball{background:#bfe8b9!important;color:#14263f!important}
 .kinder b{font:800 clamp(19px,2.6vw,26px)/1.1 Grandstander,Andika,sans-serif;overflow-wrap:anywhere}
 .fuss{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;align-items:center;margin-top:16px}
 .fuss .haupt{font-size:18px}
-.stand{font-size:14px;text-align:center;color:#c5dcd5;margin-top:4px}
+.stand{font-size:14px;text-align:center;color:#d3e6f3;margin-top:4px}
 
 /* Kind */
-.seite{max-width:980px;margin:0 auto;padding:16px max(3vw,16px) 40px;color:#fff}
+.seite{max-width:980px;margin:0 auto;padding:16px max(3vw,16px) 40px;color:var(--auf)}
 .kopf{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .kopf h1{font-size:clamp(28px,4.4vw,42px);flex:1}
-.rund{width:52px;height:52px;border-radius:50%;background:var(--mittel);color:#fff;flex:none;display:grid;place-items:center;padding:0}
+.rund{width:52px;height:52px;border-radius:50%;background:var(--mittel);color:var(--auf);flex:none;display:grid;place-items:center;padding:0}
 .rund svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .lager{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:stretch}
-.nische{background:linear-gradient(#ffd27a,#ffb08a);border-radius:28px;display:grid;place-items:end center;padding:18px 18px 0;overflow:hidden}
-.nische .tier{width:min(220px,80%)}
+.nische{align-self:start;height:min(430px,60vh);position:sticky!important;top:0;border-radius:28px;display:grid;place-items:end center;padding:18px 18px 0;overflow:hidden;position:relative;min-height:300px}
+.nische>.tier{width:min(230px,84%);position:relative}
 .tun{display:grid;gap:14px;align-content:start}
 .karte{background:#fff;color:var(--ink);border-radius:24px;padding:18px 20px}
 .karte h2{font-size:25px;margin-bottom:6px}
@@ -59,8 +65,8 @@ p{margin:0}
 .oben{display:flex;align-items:center;gap:10px}
 .pfad{flex:1;display:flex;align-items:flex-end;gap:4px;height:64px;padding-bottom:6px}
 .pfad i{flex:1;height:14px;border-radius:7px;background:var(--mittel);position:relative}
-.pfad .war{background:var(--sonne)}
-.pfad .tier{position:absolute;width:38px;bottom:8px;left:50%;margin-left:-19px}
+.pfad .war{background:var(--sonne)}.pfad>svg{width:44px;height:38px;flex:none;align-self:flex-end}
+.pfad .tier{position:absolute;width:42px;bottom:8px;left:50%;margin-left:-21px}
 .blatt{background:#fff;border-radius:28px;padding:clamp(14px,2.6vw,28px);display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;text-align:center}
 .wer{background:var(--sonne);border-radius:12px;padding:3px 14px;font-weight:700}
 .frage:empty{display:none}.frage{font-size:clamp(19px,2.6vw,26px);max-width:34em}
@@ -74,10 +80,13 @@ p{margin:0}
 .opts.lang{flex-direction:column;align-items:stretch;max-width:38em}.opts.lang button{text-align:left;font-size:18px;line-height:1.4;min-height:54px}
 .opts.bild button{font-size:64px;line-height:1.2;padding:8px 22px}
 .opts .weg{opacity:.35;text-decoration:line-through}.opts .ja,.ja{background:#bfe8c8!important;border-color:#2c8a4b!important}
-.nacht{background:#0c2b3a;border-radius:22px;width:100%;padding:26px 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;justify-items:center}
-.nacht button{width:min(118px,100%);aspect-ratio:1;min-height:0;border-radius:50%;background:radial-gradient(#fff6c2 34%,#ffd74f 62%,#ffd74f00 74%);font-weight:700;font-size:clamp(18px,3.6vw,28px);padding:0;animation:flug 5s ease-in-out infinite alternate}
+.nacht{border-radius:22px;width:100%;padding:26px 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;justify-items:center;background:var(--mittel)}
+[data-thema=fussball] .nacht{background:repeating-linear-gradient(90deg,#2f8f43 0 12.5%,#3aa04e 12.5% 25%)}[data-thema=kuschel] .nacht{background:#d9c2f5}
+.nacht button{position:relative;width:min(150px,100%);aspect-ratio:1;min-height:0;background:none;padding:0;font-weight:700;font-size:clamp(18px,3.4vw,28px);animation:flug 5s ease-in-out infinite alternate}
+.nacht svg{position:absolute;inset:0;width:100%;height:100%}.nacht span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;white-space:nowrap;color:#14263f}
+[data-thema=kuschel] .nacht span{top:82%;background:#fff;border-radius:12px;padding:1px 12px;line-height:1.35}
 .nacht button:nth-child(2n){animation-duration:4.1s;animation-direction:alternate-reverse}.nacht button:nth-child(3){animation-duration:6s}
-.nacht .weg{opacity:.25}.nacht .ja{background:radial-gradient(#d9ffe0 40%,#5fdc84 66%,#5fdc8400 76%)!important}
+.nacht .weg{opacity:.3}.nacht .ja{background:radial-gradient(#fff 50%,#fff0 72%)!important}
 @keyframes flug{from{transform:translate(-7px,12px)}to{transform:translate(7px,-12px)}}
 .felder{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;font-size:26px}
 .felder>span:not(.gross){display:flex;align-items:center;gap:10px}
@@ -93,7 +102,7 @@ p{margin:0}
 @media(max-width:480px){.rech .z span,.rech .z button{width:38px;height:44px;font-size:27px}.pad button{min-height:50px}}
 .worte{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .worte button{background:var(--hell);border:3px solid var(--linie);padding:6px 14px;font-size:clamp(20px,3vw,26px)}
-.worte .an{background:var(--sonne);border-color:#cf9610}
+.worte .an{background:var(--sonne);border-color:var(--kante)}
 .zeile{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;font-size:clamp(21px,3.2vw,28px);row-gap:8px}
 .zeile button{background:none;border-radius:8px;width:34px;min-height:48px;padding:0;font-size:34px;font-weight:700;line-height:1;color:var(--rot);position:relative}
 .zeile button:not(.an)::before{content:"";position:absolute;left:13px;bottom:8px;width:8px;height:8px;border-radius:50%;background:var(--linie)}
@@ -104,6 +113,7 @@ input,textarea,select{background:#fff;border:3px solid var(--linie);border-radiu
 .punkte{display:grid;grid-template-columns:repeat(10,minmax(0,34px));gap:6px;justify-content:center;width:100%}
 .punkte i{aspect-ratio:1;border-radius:50%;background:var(--rot)}.punkte i:nth-child(10n+6){margin-left:6px;margin-right:-6px}.punkte i:nth-child(10n+7),.punkte i:nth-child(10n+8),.punkte i:nth-child(10n+9),.punkte i:nth-child(10n){position:relative;left:6px}
 .punkte .leer{background:none;border:3px solid var(--linie)}.punkte .b{background:#1f93a3}.punkte .x{background:#fff;border:3px solid var(--rot);background-image:linear-gradient(45deg,#fff0 44%,var(--rot) 45% 55%,#fff0 56%)}
+[data-thema=fussball] .punkte i:not(.leer){background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18.5' fill='%23fff' stroke='%231c2433' stroke-width='2.5'/%3E%3Cpath d='M20 12l7.600 5.500-2.900 9h-9.400l-2.900-9z' fill='%231c2433'/%3E%3Cpath d='M20 12V3M27.600 17.500l8-3M24.700 26.500l5 7M15.300 26.500l-5 7M12.400 17.500l-8-3' stroke='%231c2433' stroke-width='2.500'/%3E%3C/svg%3E") center/contain no-repeat}[data-thema=fussball] .punkte .b{outline:4px solid #ffd42e;outline-offset:-1px}[data-thema=fussball] .punkte .x{border:0;opacity:.45;background:linear-gradient(45deg,#d8442f00 44%,#d8442f 45% 55%,#d8442f00 56%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18.5' fill='%23fff' stroke='%231c2433' stroke-width='2.5'/%3E%3Cpath d='M20 12l7.600 5.500-2.900 9h-9.400l-2.900-9z' fill='%231c2433'/%3E%3Cpath d='M20 12V3M27.600 17.500l8-3M24.700 26.500l5 7M15.300 26.500l-5 7M12.400 17.500l-8-3' stroke='%231c2433' stroke-width='2.500'/%3E%3C/svg%3E") center/contain no-repeat!important}
 .zhaus{width:220px}.zhaus .dach{background:var(--rot);color:#fff;clip-path:polygon(50% 0,100% 100%,0 100%);padding:40px 0 6px;font:800 36px/1 Grandstander,sans-serif}
 .zhaus div:last-child{display:grid;grid-template-columns:1fr 1fr;background:#f3d7b3;padding:12px;gap:12px;font-size:34px;font-weight:700;align-items:center}
 .strahl{width:min(460px,96%);padding:0 10px}.strahl div{position:relative;height:30px;border-bottom:5px solid var(--ink);margin-bottom:4px}.strahl i{position:absolute;bottom:-3px;width:20px;height:20px;border-radius:50%;background:var(--rot);margin-left:-10px}.strahl u{position:absolute;left:50%;bottom:-10px;width:3px;height:16px;background:var(--ink)}.strahl p{display:flex;justify-content:space-between;font-size:18px}
@@ -112,18 +122,23 @@ input,textarea,select{background:#fff;border:3px solid var(--linie);border-radiu
 .knöpfe{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;padding-top:8px}
 
 /* Ziel */
-.ziel{min-height:100%;display:grid;grid-template-rows:minmax(280px,46vh) auto;color:#fff}
+.ziel{min-height:100%;display:grid;grid-template-rows:minmax(280px,46vh) auto;color:var(--auf)}
 .ziel .inhalt{padding:22px 16px 34px;display:grid;gap:14px;justify-items:center;text-align:center;align-content:start}
 .ziel h1{font-size:clamp(32px,5vw,48px)}
 .ziel .tiere{display:flex;gap:10px;justify-content:center;margin-top:-110px;position:relative}.ziel .tiere .tier{width:112px}
 .neu{animation:auf 1s ease-out}.hüpf{animation:hüpf .7s ease-out 3}
 @keyframes auf{from{opacity:0;transform:translateY(-60px)}}@keyframes hüpf{50%{transform:translateY(-18px)}}
-.balken{width:min(420px,90vw);height:18px;background:var(--mittel);border-radius:9px;overflow:hidden}.balken i{display:block;height:100%;background:var(--sonne)}
+.balken{width:min(420px,90vw);height:18px;background:var(--linie);border-radius:9px;overflow:hidden}.balken i{display:block;height:100%;background:var(--sonne)}
 
 /* Formulare, Eltern */
 .form{display:grid;gap:14px}.form label{display:grid;gap:4px;font-weight:700}.zwei{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 textarea{min-height:170px;line-height:1.6;resize:vertical}
 .prüf{list-style:none;margin:0;padding:0;display:grid;gap:4px}.prüf li::before{content:"○";margin-right:10px;font-weight:700}.prüf .ok::before{content:"✓";color:#2c8a4b}
+.karte .balken{width:100%;margin:8px 0}.zahl{font:800 44px/1 Grandstander,Andika,sans-serif}.leise{color:var(--leise);font-size:16px}
+.stand-gross{text-align:center;margin-bottom:16px}.stand-gross .zahl{font-size:clamp(64px,14vw,104px);display:block;margin-top:10px}
+.lohn{display:grid;gap:4px;margin-bottom:16px}.lohn>div{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;padding:8px 0}.lohn .bild{font-size:36px;line-height:1.1;text-align:center}.lohn .balken{width:100%;margin:4px 0 0;height:14px}.rest{text-align:right;font-size:16px;line-height:1.35}.rest .da{color:#1f7a3a;font-weight:700}
+.buchung,.zeile-e{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:6px 0;border-top:2px solid var(--hell);overflow-wrap:anywhere}.zeile-e button{background:var(--hell);padding:6px 14px;min-height:44px;flex:none}.zeile-e button:disabled{opacity:.45}
+.werte{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}.werte label{align-content:end}summary{cursor:pointer;font-weight:700;padding:10px 0}
 .eltern{background:#fff;min-height:100%;color:var(--ink)}.eltern .seite{color:var(--ink);font-size:16px}
 .eltern .rund{background:var(--hell);color:var(--ink)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.tabs button{background:var(--hell);padding:8px 20px}.tabs [aria-pressed=true]{background:var(--ink);color:#fff}
@@ -132,10 +147,21 @@ textarea{min-height:170px;line-height:1.6;resize:vertical}
 .ber select{min-height:44px;padding:4px 8px;font-size:16px}.ber b{display:block;line-height:1.3}.ber small{font-size:14px;color:var(--leise)}
 .ber button{background:var(--hell);min-height:44px;padding:4px 10px;font-size:15px}.ber [aria-pressed=true]{background:var(--sonne)}
 .anteil{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--hell)}.anteil i{height:100%}
-@media(max-width:640px){.ber{grid-template-columns:1fr 1fr}.ber>div{grid-column:1/-1}.lager{grid-template-columns:minmax(0,1fr)}.nische{height:190px;padding-bottom:0}.nische .tier{width:120px}.kinder{gap:8px}}
+@media(max-width:640px){.ber{grid-template-columns:1fr 1fr}.ber>div{grid-column:1/-1}.lager{grid-template-columns:minmax(0,1fr)}.nische{height:210px;min-height:0;position:relative!important}.nische>.tier{width:140px}.kinder{gap:8px}}
 .eintrag{border-top:2px solid var(--hell);padding:12px 0;max-width:44em;white-space:pre-wrap;overflow-wrap:anywhere}
 .eltern details{margin-top:20px}.eltern p{max-width:44em}
 #bericht{font-size:14px;min-height:220px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-@media(max-width:480px){.nacht{padding:26px 4px;gap:2px}@keyframes flug{from{transform:translate(-2px,14px)}to{transform:translate(2px,-14px)}}}
+@media(max-width:480px){.nacht{padding:26px 4px;gap:2px}.kinder .tier{height:84px}.lohn>div{grid-template-columns:40px minmax(0,1fr) auto;gap:10px}.lohn .bild{font-size:28px}@keyframes flug{from{transform:translate(-2px,14px)}to{transform:translate(2px,-14px)}}}
 .zugang{border-top:2px solid var(--hell);padding:14px 0}.zugang code{font:700 18px ui-monospace,monospace}
+.fall circle{animation:fall 7s linear infinite alternate}@keyframes fall{to{transform:translate(12px,34px)}}
+.etappen,.sterne{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.etappen i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--hell);border:3px solid var(--linie);font:800 20px Grandstander,Andika,sans-serif}.etappen .jetzt{border-color:var(--kante);background:#fff}.etappen .da{background:var(--sonne);border-color:var(--kante)}.etappen svg{width:24px;height:24px}
+.sterne{gap:4px}.sterne i{color:var(--linie);display:grid}.sterne svg{width:32px;height:32px}.sterne .da{color:#f5b800}.ziel .sterne,.stand-gross .sterne{justify-content:center}.pokale{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;color:#e0a400;margin-top:10px}.sterne .da svg,.etappen .da svg{color:inherit}.pokale svg{width:48px;height:48px}
+.reihe{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.reihe label{width:150px}
+.tafel{background:linear-gradient(#fde3d6,#fdeef0 34%,#fdf1ec);color:#2c1150;border-radius:28px;overflow:hidden;margin-bottom:16px;container-type:inline-size}
+.oberteil{position:relative;display:grid;grid-template-columns:31% minmax(0,1fr) 31%;align-items:end;min-height:47cqw}.links img,.rechts img{display:block;width:100%;-webkit-mask:linear-gradient(#000 82%,#0000);mask:linear-gradient(#000 82%,#0000)}.oberteil .tier{width:100%;height:auto;max-height:40cqw}
+.mitte{align-self:center;display:grid;justify-items:center;text-align:center;font-family:Grandstander,Andika,sans-serif;font-weight:800;line-height:1;padding:2cqw 0}.t1{font-size:5cqw;letter-spacing:.08em}.t2{font-size:5.4cqw;color:#4b1a78;border-bottom:.9cqw solid #ffc91f;border-radius:0 0 40% 10%;padding-bottom:1cqw;white-space:nowrap}
+.klecks{display:grid;justify-items:center;margin:2.4cqw 0 2cqw;padding:2.4cqw 5cqw 1.4cqw;background:#ffd94f;border-radius:48% 52% 45% 55%/56% 48% 52% 44%}.klecks b{font-size:12.5cqw;line-height:.95}.klecks span{font-size:4.2cqw}.t3{font:700 max(12px,2.7cqw)/1.2 Andika,sans-serif;background:#ffdcc0;border-radius:99px;padding:.7cqw 2.4cqw}
+.tafel .lohn{padding:6px 14px;margin:0}.tafel .lohn>div{border:2px solid #ecd9f3;border-radius:99px;background:#fff8f6;padding:6px 26px 6px 6px}.lohn .bild img{display:block;width:100%;height:auto;border-radius:99px}.tafel .lohn>div{grid-template-columns:clamp(76px,17cqw,120px) minmax(0,1fr) auto}.tafel .balken{background:#d9c8fa}.tafel .balken i{background:#ffcd1c}.rest b{white-space:nowrap}.rest .da svg{width:20px;height:20px;vertical-align:-4px}.noch{color:#7d1fd0;font-weight:700}
+.noten{margin:12px 14px 16px;padding:12px 16px;border-radius:22px;background:#fbdcd4;text-align:center;font-size:16px}
+@media(max-width:480px){.tafel .lohn{padding:4px 8px}.tafel .lohn>div{border-radius:26px;gap:8px;padding:6px 12px 6px 6px;grid-template-columns:64px minmax(0,1fr) auto;font-size:15px;line-height:1.25}.tafel .rest{font-size:14px}}

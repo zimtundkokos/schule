@@ -1,4 +1,4 @@
-# Schule
+# LevelUp
 
 Lernspiel für die 1. und 4. Klasse. Läuft als einfache Webseite über GitHub Pages, der Fortschritt liegt in Firebase (Firestore) hinter einer Anmeldung.
 
