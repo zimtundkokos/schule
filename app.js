@@ -119,7 +119,7 @@ function notiz(p, v) { notizen = notizen.filter(n => n.p !== p); notizen.push({ 
 const sterne = k => !!PLAN[k].sterne, kSterne = id => sterne(imKonto(id)[0]);
 const EINHEIT = [['Punkt', 'Punkte'], ['Stern', 'Sterne']];
 const wort = (n, st) => EINHEIT[+!!st][Math.abs(n) === 1 ? 0 : 1], pt = (n, st) => `${n.toLocaleString('de-DE')} ${wort(n, st)}`;
-const wochentage = () => { const mo = new Date(); mo.setDate(mo.getDate() - (mo.getDay() + 6) % 7); return Array.from({ length: 7 }, (_, i) => { const d = new Date(mo); d.setDate(d.getDate() + i); return tag(d); }); };
+const wochentage = (zurück = 0) => { const mo = new Date(); mo.setDate(mo.getDate() - (mo.getDay() + 6) % 7 - 7 * zurück); return Array.from({ length: 7 }, (_, i) => { const d = new Date(mo); d.setDate(d.getDate() + i); return tag(d); }); };
 const ziel = () => ein.woche, geschafft = k => wochentage().reduce((n, t) => n + (stand(k).d[t]?.m || 0), 0); // je Woche ab Montag
 function gutschreiben(k, n, w) { if (n > 0) ereignis(k, { t: 'p', n, w, z: Date.now() }); return Math.max(0, n); }
 const naechste = id => [...ein.konten[id].belohnungen].sort((a, b) => a.p - b.p).find(b => b.p > guthaben(id));
@@ -297,11 +297,23 @@ const pwFeld = id => `<label>Passwort, mindestens 6 Zeichen<input id="${id}" aut
 const ohneName = () => db?.rolle?.admin && ICH.every(k => bereit[k]) ? ICH.filter(k => name(k) === NAME[k]) : [];
 const hinweis = () => { const l = ohneName(); return l.length ? `<form class="karte form namen" id="namen"><h2>${l.length > 1 ? 'Wie heißen die Kinder?' : `Wie heißt das Kind in der ${PLAN[l[0]].klasse}. Klasse?`}</h2>${l.map(k => `<label>${l.length > 1 ? `${esc(NAME[k])}, ${PLAN[k].klasse}. Klasse` : 'Name'}<input data-kind="${k}" maxlength="20" autocomplete="off"></label>`).join('')}<button class="haupt">Speichern</button></form>` : ''; };
 const fassung = () => window.FASSUNG ? `<p class="fassung">Version ${window.FASSUNG}</p>` : '';
+// Wochenübersicht auf der Startseite, nur für den Admin. Jedes Kind steht für sich.
+const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+function wochenblick() {
+  if (!db?.rolle?.admin) return '';
+  const vor = sicht.vor ? 1 : 0, t = wochentage(vor), heute = tag(), datum = x => x.split('-').reverse().slice(0, 2).map(Number).join('.') + '.', zahl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+  const karte = k => {
+    const st1 = sterne(k), tage = t.map(x => { const d = stand(k).d[x] || {}; return st1 ? [d.u || 0, 0] : [d.m || 0, d.u || 0]; }), [a, u] = [0, 1].map(i => tage.reduce((n, x) => n + x[i], 0));
+    const wert = (n, i) => st1 ? zahl(n, 'Übungsrunde', 'Übungsrunden') : i ? zahl(n, 'Schulübung', 'Schulübungen') : zahl(n, 'Aufgabe', 'Aufgaben');
+    return `<button data-a="tab" data-v="${k}"><b>${esc(name(k))}</b><span class="tage">${tage.map((x, i) => `<span class="${t[i] === heute ? 'heute' : t[i] > heute ? 'spaeter' : ''}" role="img" aria-label="${TAGE[i]}: ${t[i] > heute ? 'kommt noch' : x.map((n, j) => n && wert(n, j)).filter(Boolean).join(', ') || 'nichts'}"><small>${TAGE[i].slice(0, 2)}</small><i class="${x[0] ? 'da' : ''}">${x[0] || ''}</i>${st1 ? '' : `<i class="${x[1] ? 'ue' : ''}">${x[1] || ''}</i>`}</span>`).join('')}</span><span class="summe"><span><i class="da"></i>${st1 ? wert(a) : `${a} von ${ziel()} Aufgaben`}</span>${st1 ? '' : `<span><i class="ue"></i>${wert(u, 1)}</span>`}</span></button>`;
+  };
+  return `<section class="woche" aria-label="Wochenübersicht"><div class="wkopf"><h2>${vor ? 'Letzte Woche' : 'Diese Woche'}</h2><span>${datum(t[0])} bis ${datum(t[6])}</span><button class="klein" data-a="woche">${vor ? 'Diese Woche' : 'Letzte Woche'}</button></div><div class="wkarten">${ICH.map(karte).join('')}</div><p>Tippe auf ein Kind, um den genauen Lernstand zu sehen.</p></section>`;
+}
 const V = {
   start() {
     const kind = db?.rolle && !db.rolle.admin, a = ein.anlass === 'auto' || !ANLASS[ein.anlass] ? anlass() : ein.anlass;
     return `<div class="start"><div class="bühne"><img class="szene" src="${ein.startbild}" alt="Schulweg mit Schulhaus"></div><div class="titel"><h1 aria-label="LevelUp">${Bilder.logo()}</h1><p>${ANLASS[a]}</p></div>
-<div class="wahl">${hinweis()}<div class="kinder" style="--n:${ICH.length}">${ICH.map(k => `<button data-a="kind" data-v="${k}">${figur(k)}<b>${esc(name(k))}</b></button>`).join('')}</div>
+<div class="wahl">${hinweis()}<div class="kinder" style="--n:${ICH.length}">${ICH.map(k => `<button data-a="kind" data-v="${k}">${figur(k)}<b>${esc(name(k))}</b></button>`).join('')}</div>${wochenblick()}
 <div class="fuss">${ICH.some(k => !sterne(k)) ? gesamt(ICH.find(k => !sterne(k))) : ''}${kind ? '<button class="klein" data-a="abmelden">Abmelden</button>' : '<button class="verwaltung" data-a="schranke">Verwaltung</button>'}</div><p class="stand" id="stand" role="status">${STAND[speicher]}</p>${fassung()}</div></div>`;
   },
   kind() {
@@ -393,7 +405,7 @@ async function ladeEinträge(k) {
   einträge[k] = l; return l;
 }
 const TU = {
-  heim() { geh({ n: 'start' }); }, kind(v) { geh({ n: 'kind', k: v }); },
+  heim() { geh({ n: 'start' }); }, woche() { sicht.vor = !sicht.vor; zeichne(); }, kind(v) { geh({ n: 'kind', k: v }); },
   ton() { LS.set('ton_' + sicht.k, !ton(sicht.k)); zeichne(); }, leise() { LS.set('leise', !LS.get('leise', false)); zeichne(); },
   mission() { if (geschafft(sicht.k) < ziel()) beginne(sicht.k); }, fach(v) { beginne(sicht.k, v); },
   pause() { geh({ n: 'kind', k: mis.kids[0] }); },

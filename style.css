@@ -232,3 +232,9 @@ input,textarea,select{border:2.5px solid var(--ink);border-radius:var(--rundk);b
 .eltern h2{padding-bottom:9px;background:var(--pinsel) left bottom/150px 9px no-repeat}
 .zhaus .dach{font:700 36px/1 Andika,sans-serif}
 @media(max-height:480px) and (min-width:641px){.start .bühne{height:min(56.3vw,92vh)}}
+/* Wochenübersicht für den Admin */
+.woche{margin:26px auto 6px;max-width:860px;text-align:left}.wkopf{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-bottom:12px}.wkopf h2{margin:0}.wkopf>span{font-weight:700;opacity:.75}.wkopf .klein{margin-left:auto}
+.wkarten{display:grid;grid-template-columns:repeat(auto-fit,minmax(256px,1fr));gap:14px}.wkarten>button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:14px 14px 12px;border:2.5px solid var(--ink);border-radius:8px;background:#fffbf3;color:var(--ink);font:inherit;text-align:left;box-shadow:4px 4px 0 var(--ink);cursor:pointer}.wkarten>button>b{font:400 21px "Permanent Marker",Andika,sans-serif;text-transform:uppercase;transform:skewX(-7deg);transform-origin:0 100%}
+.tage{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0 10px}.tage>span{display:grid;justify-items:center;gap:4px;padding:3px 0 5px;border-radius:7px}.tage small{font-size:13px;font-weight:700}.tage .heute{background:#efe2f7}.tage .spaeter{opacity:.4}
+.woche i{display:grid;place-items:center;width:26px;height:26px;border:2px solid #cdbfae;border-radius:99px;font:700 15px/1 Andika,sans-serif}.woche i.da{background:#f6bf34;border-color:var(--ink)}.woche i.ue{background:#7a3fb0;border-color:var(--ink);color:#fff}
+.summe{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px;font-weight:700}.summe>span{display:flex;align-items:center;gap:6px}.summe i{width:14px;height:14px}.woche>p{margin:12px 0 0;font-size:15px}
