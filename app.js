@@ -3,7 +3,7 @@
 const { gen, B, PLAN } = Inhalt, { THEMA, ANLASS, anlass, szene, knopf } = Bilder;
 const KIDS = KINDER.map(k => k.id), NAME = Object.fromEntries(KINDER.map(k => [k.id, k.name])), GROSSE = KIDS.filter(k => PLAN[k].klasse === 4), klein = k => PLAN[k].klasse === 1;
 const app = document.getElementById('app');
-let ICH = KIDS; const fremd = {}, fremdName = {}; // ICH: Profile, die dieser Zugang öffnen darf. fremd: Punkte der anderen Kinder, nur Summe und Name.
+let ICH = KIDS; const fremd = {}, fremdName = {}; // ICH: Profile, die dieser Zugang öffnen darf. fremd: Punkte der anderen Kinder, nur Summe, Zeitpunkte und Name.
 const Z = () => window.Zugang; // nur in der Online-Fassung für den Admin vorhanden
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('bh_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('bh_' + k, JSON.stringify(v)); } catch {} } };
@@ -32,7 +32,7 @@ function anwenden(st, k, e) {
     }
     st.s[e.s] = b;
   }
-  else if (e.t === 'p') { st.p = (st.p || 0) + e.n; const d = st.d[e.d] = { ...(st.d[e.d] || {}) }; d.p = (d.p || 0) + e.n; if (e.s) d.g = [...(d.g || []), e.s]; st.log = [{ d: e.d, n: e.n, w: e.w }, ...(st.log || [])].slice(0, 12); }
+  else if (e.t === 'p') { st.p = (st.p || 0) + e.n; const d = st.d[e.d] = { ...(st.d[e.d] || {}) }; d.p = (d.p || 0) + e.n; if (e.s) d.g = [...(d.g || []), e.s]; st.log = [{ d: e.d, n: e.n, w: e.w }, ...(st.log || [])].slice(0, 12); if (e.z) st.zp = [...(st.zp || []), `${e.z}:${e.n}`]; }
   else if (e.t === 'm' || e.t === 'r' || e.t === 't' || e.t === 'u') { const d = st.d[e.d] = { ...(st.d[e.d] || {}) }; d[e.t] = (d[e.t] || 0) + 1; }
   else if (e.t === 'set') st[e.f] = e.v;
   else if (e.t === 'ber') { const b = kopie(bereich(st, k, e.s)); if ('l' in e) { b.l = e.l; b.c = 0; } if ('f' in e) b.f = e.f; st.s[e.s] = b; }
@@ -51,7 +51,7 @@ async function sichern(k) {
   if (!db || !bereit[k] || läuft[k] || !offen[k].length) return;
   läuft[k] = true; const teil = [...offen[k]], doc = falten(k, teil);
   try {
-    await db.doc('kinder/' + k).set(doc); if (db.rolle) await db.doc('punkte/' + k).set({ p: doc.p || 0, n: doc.name || NAME[k] });
+    await db.doc('kinder/' + k).set(doc); if (db.rolle) await db.doc('punkte/' + k).set({ p: doc.p || 0, n: doc.name || NAME[k], zp: doc.zp || [] });
     basis[k] = doc; offen[k] = offen[k].filter(e => !teil.includes(e)); LS.set('st_' + k, doc); LS.set('of_' + k, offen[k]); delete cache[k]; status('ok');
   } catch { status('fehler'); setTimeout(() => sichern(k), 20000); läuft[k] = false; return; }
   läuft[k] = false; if (offen[k].length) sichern(k);
@@ -73,7 +73,7 @@ async function verbinden() {
     ICH = KIDS.filter(k => db.rolle.kinder.includes(k));
     if (mis && !mis.kids.every(k => ICH.includes(k))) { mis = null; merken(); }
     if (sicht.k && !ICH.includes(sicht.k)) sicht = { n: 'start' };
-    for (const k of KIDS) if (!ICH.includes(k)) db.doc('punkte/' + k).onSnapshot(s => { if (s.exists) { fremd[k] = s.data().p || 0; fremdName[k] = s.data().n; ruhig(); } }, () => {});
+    for (const k of KIDS) if (!ICH.includes(k)) db.doc('punkte/' + k).onSnapshot(s => { if (s.exists) { fremd[k] = s.data(); fremdName[k] = s.data().n; ruhig(); } }, () => {});
     zeichne();
   }
   for (const k of ICH) db.doc('kinder/' + k).onSnapshot(s => {
@@ -98,7 +98,22 @@ const STANDARD = { weg: 1, woche: 8, fragen: 13, n1: 80, n2: 50, n3: 10, anlass:
 let ein = { ...STANDARD, ...LS.get('ein', {}) };
 const konten = {}, geladen = {}; for (const id of KONTEN) konten[id] = { ...LEER, ...LS.get('k_' + id, {}) };
 const imKonto = id => KIDS.filter(k => PLAN[k].konto === id);
-const guthaben = id => imKonto(id).reduce((n, k) => n + (ICH.includes(k) ? stand(k).p || 0 : fremd[k] || 0), 0) + konten[id].start + konten[id].buch.reduce((n, b) => n + b.n, 0);
+// meldungen.json: Punkte, die im Chat gemeldet werden. n zählt dazu. s ist ein genannter Gesamtstand: Alles davor steckt schon darin, nur Späteres zählt weiter.
+let meldungen = LS.get('meldungen', null);
+const zeit = m => Date.parse(m.z), vonKonto = id => (meldungen || []).filter(m => m.k === id), gesamtstand = id => vonKonto(id).filter(m => m.s != null).sort((a, b) => zeit(b) - zeit(a))[0];
+const gebucht = b => parseInt(b.i.slice(0, -3), 36);
+function guthaben(id) {
+  const st = gesamtstand(id), ab = st ? zeit(st) : 0, summe = l => l.reduce((n, x) => n + x, 0), punkte = k => ICH.includes(k) ? stand(k) : fremd[k] || {};
+  const kinder = imKonto(id).map(k => st ? summe((punkte(k).zp || []).map(x => x.split(':').map(Number)).filter(x => x[0] > ab).map(x => x[1])) : punkte(k).p || 0);
+  return (st ? st.s : konten[id].start) + summe(kinder) + summe(konten[id].buch.filter(b => !st || gebucht(b) > ab).map(b => b.n)) + summe(vonKonto(id).filter(m => m.s == null && (!st || zeit(m) > ab)).map(m => m.n));
+}
+async function meldungenLaden() {
+  try {
+    const a = await fetch('meldungen.json?t=' + Date.now(), { cache: 'no-store' }); if (!a.ok) return;
+    const gesehen = new Set(), l = (await a.json()).filter(m => m && m.i && !gesehen.has(m.i) && gesehen.add(m.i) && zeit(m) && Number.isInteger(m.s ?? m.n));
+    if (JSON.stringify(l) !== JSON.stringify(meldungen)) { meldungen = l; LS.set('meldungen', l); ruhig(); }
+  } catch {}
+}
 const kontoName = id => { const l = imKonto(id); return l.length > 1 ? 'Team ' + l.map(name).join(' & ') : name(l[0]); };
 function notiz(p, v) { notizen = notizen.filter(n => n.p !== p); notizen.push({ p, v }); LS.set('notizen', notizen); notizenSichern(); }
 // Klasse 1 übt frei und bekommt je Runde einen Stern. Das Team sammelt Punkte mit einer festen Zahl Aufgaben je Woche.
@@ -107,7 +122,7 @@ const EINHEIT = [['Punkt', 'Punkte'], ['Stern', 'Sterne']];
 const wort = (n, st) => EINHEIT[+!!st][Math.abs(n) === 1 ? 0 : 1], pt = (n, st) => `${n.toLocaleString('de-DE')} ${wort(n, st)}`;
 const wochentage = () => { const mo = new Date(); mo.setDate(mo.getDate() - (mo.getDay() + 6) % 7); return Array.from({ length: 7 }, (_, i) => { const d = new Date(mo); d.setDate(d.getDate() + i); return tag(d); }); };
 const ziel = () => ein.woche, geschafft = k => wochentage().reduce((n, t) => n + (stand(k).d[t]?.m || 0), 0); // je Woche ab Montag
-function gutschreiben(k, n, w) { if (n > 0) ereignis(k, { t: 'p', n, w }); return Math.max(0, n); }
+function gutschreiben(k, n, w) { if (n > 0) ereignis(k, { t: 'p', n, w, z: Date.now() }); return Math.max(0, n); }
 const naechste = id => [...konten[id].bel].sort((a, b) => a.p - b.p).find(b => b.p > guthaben(id));
 let startbild = LS.get('b_start', {}).bild;
 const bilder = {}; for (const id of KONTEN) bilder[id] = LS.get('b_' + id, {});
@@ -278,6 +293,9 @@ function körper() {
   return h;
 }
 
+// Der Admin wählt das Passwort selbst oder lässt sich eins vorschlagen.
+const pwFeld = id => `<label>Passwort, mindestens 6 Zeichen<input id="${id}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="Leer lassen, dann wählt die App eins"></label><p class="leise">Bitte kein Passwort nehmen, das ihr schon woanders benutzt. Es steht hier lesbar, damit du es nachschauen kannst.</p><button type="button" class="neben" data-a="zvor" data-v="${id}">Passwort vorschlagen</button>`;
+
 const V = {
   start() {
     const kind = db?.rolle && !db.rolle.admin, a = ein.anlass === 'auto' || !ANLASS[ein.anlass] ? anlass() : ein.anlass;
@@ -307,16 +325,16 @@ ${st1 ? `<p>Du hast jetzt <b>${pt(g, 1)}</b></p>${reihe(g)}` : leiste(e.kids[0])
   },
   konto() {
     const id = sicht.id, g = guthaben(id), st1 = kSterne(id), team = imKonto(id).length > 1;
-    const log = [...imKonto(id).filter(k => ICH.includes(k)).flatMap(k => (stand(k).log || []).map(x => ({ ...x, w: team ? `${name(k)}: ${x.w}` : x.w }))), ...konten[id].buch].sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 8);
+    const log = [...imKonto(id).filter(k => ICH.includes(k)).flatMap(k => (stand(k).log || []).map(x => ({ ...x, w: team ? `${name(k)}: ${x.w}` : x.w }))), ...konten[id].buch, ...vonKonto(id).map(gemeldet)].sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 8);
     const kopf = `<div class="seite"><div class="kopf"><button class="rund" data-a="${sicht.von === 'start' ? 'heim' : sicht.von === 'spiel' ? 'weiterspielen' : 'kind'}" data-v="${sicht.k}" aria-label="Zurück">${ik('rück')}</button><h1>${st1 ? 'Deine Sterne' : 'Gesamtpunkte'}</h1></div>`;
     const zeilen = lohn(id);
-    const zuletzt = log.length ? `<div class="karte"><h2>Zuletzt</h2>${log.map(x => `<p class="buchung"><span>${x.d.split('-').reverse().slice(0, 2).join('.')}. ${esc(x.w)}</span><b>${x.n > 0 ? '+' : ''}${x.n}</b></p>`).join('')}</div>` : '';
+    const zuletzt = log.length ? `<div class="karte"><h2>Zuletzt</h2>${log.map(x => `<p class="buchung"><span>${x.d.split('-').reverse().slice(0, 2).join('.')}. ${esc(x.w)}</span><b>${x.s != null ? x.s : `${x.n > 0 ? '+' : ''}${x.n}`}</b></p>`).join('')}</div>` : '';
     if (st1) { const pokale = Math.floor(Math.max(0, g) / 10); return `${kopf}<div class="karte stand-gross"><b class="zahl">${g.toLocaleString('de-DE')}</b><span>${wort(g, 1)}</span>${reihe(g)}<p>${pokale ? `Du hast schon ${pokale} ${pokale === 1 ? 'Pokal' : 'Pokale'}! ` : ''}Noch ${pt(10 - Math.max(0, g) % 10, 1)} bis zum nächsten Pokal.</p>${pokale ? `<div class="pokale" aria-hidden="true">${ik('pokal').repeat(Math.min(pokale, 60))}</div>` : ''}</div>${zeilen ? `<div class="karte">${zeilen}</div>` : ''}${zuletzt}</div>`; }
     return `${kopf}${tafel(id)}${zuletzt}</div>`;
   },
   schranke() { return `<div class="seite" style="max-width:520px"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Verwaltung</h1></div><form class="karte form" id="tor"><label>Kurze Kontrolle: Wie viel ist ${sicht.x} · ${sicht.y}?<input id="torwert" inputmode="numeric" autocomplete="off"></label><p id="torinfo" role="status"></p><button class="haupt">Öffnen</button></form></div>`; },
   punkte() {
-    const id = sicht.id, c = konten[id], zahl = (f, t) => `<label>${t}<input id="p_${f}" data-ein="${f}" inputmode="numeric" value="${ein[f]}"></label>`, frei = !db || geladen[id], st1 = kSterne(id);
+    const id = sicht.id, c = konten[id], zahl = (f, t) => `<label>${t}<input id="p_${f}" data-ein="${f}" inputmode="numeric" value="${ein[f]}"></label>`, frei = !db || (geladen[id] && (!db.rolle || meldungen)), st1 = kSterne(id);
     return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Verwaltung</h1></div>
 <div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="false">${esc(name(x))}</button>`).join('')}<button data-a="punkte" aria-pressed="true">Punkte</button>${Z() ? '<button data-a="zugang" aria-pressed="false">Zugänge</button>' : ''}</div>
 <div class="tabs">${KONTEN.map(x => `<button data-a="punkte" data-v="${x}" aria-pressed="${x === id}">${esc(kontoName(x))}: ${guthaben(x).toLocaleString('de-DE')}</button>`).join('')}</div>${frei ? '' : '<p>Das Konto wird noch geladen …</p>'}
@@ -325,7 +343,7 @@ ${st1 ? `<p>Du hast jetzt <b>${pt(g, 1)}</b></p>${reihe(g)}` : leiste(e.kids[0])
 <form class="form" id="pneu" style="max-width:520px;margin-top:14px"><div class="zwei"><label>Anzahl<input id="p_n" inputmode="text" placeholder="zum Beispiel 5 oder -5"></label><label>Wofür?<input id="p_w" maxlength="40"></label></div><button class="haupt" ${frei ? '' : 'disabled'}>Eintragen</button></form>
 <h2>Belohnungen</h2>${c.bel.length ? [...c.bel].sort((a, b) => a.p - b.p).map(b => `<div class="zeile-e"><span>${esc(b.b || '')} <b>${esc(b.t)}</b>, ${pt(b.p, st1)}</span><button data-a="loese" data-v="${esc(b.t)}" ${frei && guthaben(id) >= b.p ? '' : 'disabled'}>${sicht.sicher === b.t ? `Wirklich ${b.p} abziehen?` : 'Einlösen'}</button></div>`).join('') : '<p>Noch keine Belohnungen.</p>'}
 <form class="form" id="pbel" style="margin-top:14px;max-width:520px"><label>Liste bearbeiten: eine Belohnung je Zeile, am Ende die Punkte<textarea id="p_bel" spellcheck="false" placeholder="🍦 Eis essen 60">${esc(c.bel.map(b => `${b.b ? b.b + ' ' : ''}${b.t} ${b.p}`).join('\n'))}</textarea></label><button class="haupt" ${frei ? '' : 'disabled'}>Speichern</button></form>
-<h2>Buchungen</h2>${c.buch.length ? c.buch.slice(0, 30).map(b => `<div class="zeile-e"><span>${b.d.split('-').reverse().join('.')} ${esc(b.w)}: <b>${b.n > 0 ? '+' : ''}${b.n}</b></span><button data-a="storno" data-v="${esc(b.i)}">Rückgängig</button></div>`).join('') : '<p>Noch keine. Punkte aus der App kommen von selbst dazu.</p>'}
+<h2>Buchungen</h2>${vonKonto(id).slice(-10).reverse().map(gemeldet).map(m => `<div class="zeile-e"><span>${m.d.split('-').reverse().join('.')} Im Chat gemeldet: <b>${m.s != null ? `Stand ${m.s}` : `${m.n > 0 ? '+' : ''}${m.n}`}</b></span></div>`).join('')}${c.buch.length ? c.buch.slice(0, 30).map(b => `<div class="zeile-e"><span>${b.d.split('-').reverse().join('.')} ${esc(b.w)}: <b>${b.n > 0 ? '+' : ''}${b.n}</b></span><button data-a="storno" data-v="${esc(b.i)}" ${gesamtstand(id) && gebucht(b) <= zeit(gesamtstand(id)) ? 'disabled' : ''}>Rückgängig</button></div>`).join('') : '<p>Noch keine. Punkte aus der App kommen von selbst dazu.</p>'}
 <h2>Was bringt wie viel?</h2><p>Gilt für ${GROSSE.map(k => esc(name(k))).join(' und ')}. Punkte gibt es erst, wenn jede Frage richtig gelöst ist. Schulübungen bringen keine Punkte. ${KIDS.filter(sterne).map(k => esc(name(k))).join('')} bekommt für jede geschaffte Runde einen Stern.</p><div class="form werte">${zahl('woche', 'Aufgaben je Woche und Kind')}${zahl('weg', 'Punkte je Aufgabe')}${zahl('fragen', 'Fragen je Aufgabe (4 bis 16)')}${zahl('n1', 'Note 1')}${zahl('n2', 'Note 2')}${zahl('n3', 'Note 3')}</div>
 <h2>Startseite</h2><label>Anlass<select id="p_anlass" data-ein="anlass" style="max-width:320px"><option value="auto">Automatisch nach Datum</option>${Object.entries({ silvester: 'Silvester und Neujahr', winter: 'Winter', fasching: 'Fasching', fruehling: 'Frühling', ostern: 'Ostern', sommer: 'Sommer', schulanfang: 'Schulanfang', herbst: 'Herbst', halloween: 'Halloween', advent: 'Advent', weihnachten: 'Weihnachten' }).map(([v, t]) => `<option value="${v}" ${ein.anlass === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
 <h2>Einrichtung laden</h2><label>Datei mit Namen, Belohnungen und Bildern. Punkte, Zugänge und geänderte Belohnungen bleiben, wie sie sind.<input type="file" id="p_einr" accept=".json,application/json" ${KONTEN.every(x => !db || geladen[x]) ? '' : 'disabled'}></label></div></div>`;
@@ -335,8 +353,8 @@ ${st1 ? `<p>Du hast jetzt <b>${pt(g, 1)}</b></p>${reihe(g)}` : leiste(e.kids[0])
     return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Verwaltung</h1></div>
 <div class="tabs">${KIDS.map(x => `<button data-a="tab" data-v="${x}" aria-pressed="false">${esc(name(x))}</button>`).join('')}<button data-a="punkte" aria-pressed="false">Punkte</button><button data-a="zugang" aria-pressed="true">Zugänge</button></div>
 <p>Jedes Kind sieht mit seinem Zugang nur sich selbst. Du siehst alle drei, und die Verwaltung hast nur du.</p>
-<h2>Neuer Zugang</h2><form class="form" id="zneu" style="max-width:520px"><p>Für wen ist der Zugang?</p><div class="schrank" role="group" aria-label="Profile">${KIDS.map(x => `<button type="button" data-a="zwahl" data-v="${x}" aria-pressed="${sicht.wahl.includes(x)}">${esc(name(x))}</button>`).join('')}</div><label>Anmeldename<input id="z_name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required></label><button class="haupt" id="z_ok">Zugang anlegen</button></form><p id="z_info" role="status" style="margin-top:12px;font-weight:700">${esc(sicht.info || '')}</p>
-<h2>Vergebene Zugänge</h2>${!l ? '<p>Wird geladen …</p>' : !l.length ? '<p>Noch keine. Auf Geräten der Kinder meldest du dich am besten nicht mit deinem eigenen Zugang an.</p>' : l.map(z => `<div class="zugang"><div><b>${esc(z.name)}</b> ${z.aktiv ? '' : '(gesperrt)'}<br>Passwort: <code>${esc(z.passwort)}</code></div><div class="schrank">${KIDS.map(x => wer(z, x)).join('')}</div><div class="schrank"><button data-a="zsperre" data-v="${z.id}">${z.aktiv ? 'Sperren' : 'Wieder freigeben'}</button><button data-a="zpass" data-v="${z.id}">Neues Passwort</button><button data-a="zweg" data-v="${z.id}">${sicht.weg === z.id ? 'Wirklich löschen? Der Lernstand bleibt.' : 'Löschen'}</button></div></div>`).join('')}</div></div>`;
+<h2>Neuer Zugang</h2><form class="form" id="zneu" style="max-width:520px"><p>Für wen ist der Zugang?</p><div class="schrank" role="group" aria-label="Profile">${KIDS.map(x => `<button type="button" data-a="zwahl" data-v="${x}" aria-pressed="${sicht.wahl.includes(x)}">${esc(name(x))}</button>`).join('')}</div><label>Anmeldename<input id="z_name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required></label>${pwFeld('z_pass')}<button class="haupt" id="z_ok">Zugang anlegen</button></form><p id="z_info" role="status" style="margin-top:12px;font-weight:700">${esc(sicht.info || '')}</p>
+<h2>Vergebene Zugänge</h2>${!l ? '<p>Wird geladen …</p>' : !l.length ? '<p>Noch keine. Auf Geräten der Kinder meldest du dich am besten nicht mit deinem eigenen Zugang an.</p>' : l.map(z => `<div class="zugang"><div><b>${esc(z.name)}</b> ${z.aktiv ? '' : '(gesperrt)'}<br>Passwort: <code>${esc(z.passwort)}</code></div><div class="schrank">${KIDS.map(x => wer(z, x)).join('')}</div><div class="schrank"><button data-a="zsperre" data-v="${z.id}">${z.aktiv ? 'Sperren' : 'Wieder freigeben'}</button><button data-a="zpass" data-v="${z.id}" aria-expanded="${sicht.pw === z.id}">Passwort ändern</button><button data-a="zweg" data-v="${z.id}">${sicht.weg === z.id ? 'Wirklich löschen? Der Lernstand bleibt.' : 'Löschen'}</button></div>${sicht.pw === z.id ? `<form class="form" id="zpw" style="max-width:520px;margin-top:12px">${pwFeld('z_neu')}<button class="haupt">Passwort speichern</button></form>` : ''}</div>`).join('')}</div></div>`;
   },
   eltern() {
     const k = sicht.k, st = stand(k), z = s => bereich(st, k, s);
@@ -395,10 +413,11 @@ const TU = {
   schranke() { if (db?.rolle?.admin) TU.tab(KIDS[0]); else geh({ n: 'schranke', x: 13 + Math.floor(Math.random() * 6), y: 14 + Math.floor(Math.random() * 5) }); },
   abmelden() { window.abmelden(); },
   zugang() { geh({ n: 'zugang', wahl: [], liste: null }); ztun(async () => ''); },
-  zwahl(v) { const n = document.getElementById('z_name').value; const auto = !n || sicht.wahl.some(x => name(x) === n); sicht.wahl = [v]; zeichne(); document.getElementById('z_name').value = auto ? name(v) : n; },
+  zwahl(v) { const n = document.getElementById('z_name').value, pw = document.getElementById('z_pass').value; const auto = !n || sicht.wahl.some(x => name(x) === n); sicht.wahl = [v]; zeichne(); document.getElementById('z_name').value = auto ? name(v) : n; document.getElementById('z_pass').value = pw; },
   zprofil(v) { const [id, k] = v.split('|'), z = sicht.liste.find(x => x.id === id), neu = z.kinder.includes(k) ? z.kinder.filter(x => x !== k) : [...z.kinder, k]; ztun(() => Z().ändern(id, { kinder: neu }).then(() => 'Gespeichert.')); },
   zsperre(v) { const z = sicht.liste.find(x => x.id === v); ztun(() => Z().ändern(v, { aktiv: !z.aktiv }).then(() => z.aktiv ? `${z.name} ist gesperrt.` : `${z.name} ist wieder frei.`)); },
-  zpass(v) { const z = sicht.liste.find(x => x.id === v); ztun(() => Z().neuesPasswort(z).then(p => `Neues Passwort für ${z.name}: ${p}`)); },
+  zpass(v) { sicht.pw = sicht.pw === v ? null : v; zeichne(); document.getElementById('z_neu')?.focus(); },
+  zvor(v) { document.getElementById(v).value = Z().vorschlag(); },
   zweg(v) { const z = sicht.liste.find(x => x.id === v); if (sicht.weg !== v) { sicht.weg = v; zeichne(); return; } ztun(() => Z().löschen(z).then(() => `${z.name} ist gelöscht.`)); },
   tab(v) { geh({ n: 'eltern', k: v }); ladeEinträge(v).then(ruhig); },
   fokus(v) { ereignis(sicht.k, { t: 'ber', s: v, f: !bereich(stand(sicht.k), sicht.k, v).f }); zeichne(); },
@@ -417,6 +436,7 @@ function tafel(id) {
   return `<div class="tafel">${oben}
 ${lohn(id) || '<p style="padding:20px;text-align:center">Hier stehen bald eure Belohnungen.</p>'}<p class="noten"><b>Notenbonus${team ? ' (für beide)' : ''}:</b> Note 1 = ${pt(ein.n1)} · Note 2 = ${pt(ein.n2)} · Note 3 = ${pt(ein.n3)}</p></div>`;
 }
+const gemeldet = m => ({ d: tag(new Date(m.z)), n: m.n, s: m.s, w: m.s != null ? 'Neuer Stand' : m.n < 0 ? 'Eingelöst' : 'Neue Punkte' });
 // Kleine Leiste mit Punktestand und nächster Belohnung, ein Tipp öffnet die Grafik
 function leiste(k) {
   if (sterne(k)) return '';
@@ -456,10 +476,10 @@ async function ztun(f) {
   if (zlauf) return; zlauf = true; const s = sicht; let t; s.weg = null;
   try { t = await f(); s.gut = true; } catch (e) { t = e?.text || 'Das hat nicht geklappt. Bitte prüfe die Internetverbindung und versuch es noch einmal.'; s.gut = false; }
   try { s.liste = await Z().liste(); } catch { s.liste ??= []; t = t || 'Die Zugänge konnten nicht geladen werden.'; }
-  zlauf = false; if (sicht === s) { const n = document.getElementById('z_name')?.value; s.info = t; zeichne(); if (!s.gut) document.getElementById('z_name').value = n || ''; }
+  zlauf = false; if (sicht === s) { const w = ['z_name', 'z_pass', 'z_neu'].map(i => [i, document.getElementById(i)?.value]); s.info = t; zeichne(); if (!s.gut) for (const [i, x] of w) { const el = document.getElementById(i); if (el) el.value = x || ''; } document.getElementById('z_info')?.scrollIntoView({ block: 'center' }); }
 }
 app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) TU[b.dataset.a](b.dataset.v); });
-app.addEventListener('submit', e => { e.preventDefault(); if (FORM[e.target.id]) FORM[e.target.id](); else if (e.target.id === 'zneu') { const n = document.getElementById('z_name').value, w = [...sicht.wahl]; ztun(async () => { const z = await Z().anlegen(n, w); sicht.wahl = []; return `Zugang angelegt. Anmeldename: ${z.name}, Passwort: ${z.passwort}`; }); } else if (+document.getElementById('torwert').value === sicht.x * sicht.y) TU.tab(KIDS[0]); else document.getElementById('torinfo').textContent = 'Das stimmt noch nicht.'; });
+app.addEventListener('submit', e => { e.preventDefault(); if (FORM[e.target.id]) FORM[e.target.id](); else if (e.target.id === 'zpw') { const z = sicht.liste.find(x => x.id === sicht.pw), pw = document.getElementById('z_neu').value; ztun(() => Z().neuesPasswort(z, pw).then(p => { sicht.pw = null; return `Neues Passwort für ${z.name}: ${p}`; })); } else if (e.target.id === 'zneu') { const n = document.getElementById('z_name').value, w = [...sicht.wahl], pw = document.getElementById('z_pass').value; ztun(async () => { const z = await Z().anlegen(n, w, pw); sicht.wahl = []; return `Zugang angelegt. Anmeldename: ${z.name}, Passwort: ${z.passwort}`; }); } else if (+document.getElementById('torwert').value === sicht.x * sicht.y) TU.tab(KIDS[0]); else document.getElementById('torinfo').textContent = 'Das stimmt noch nicht.'; });
 app.addEventListener('input', e => {
   if (e.target.id === 'blitz') { akt.ein = e.target.value; app.querySelector('[data-a=ok]').disabled = !voll(); }
 });
@@ -477,12 +497,15 @@ addEventListener('keydown', e => {
   else if (e.key === 'Enter' && (e.target === document.body || e.target.id === 'blitz')) akt.fertig ? weiter() : TU.ok();
 });
 
+document.addEventListener('visibilitychange', () => { if (!document.hidden) meldungenLaden(); });
+setInterval(meldungenLaden, 6e5);
+
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ sicht, mis, akt }));
 function los(d) {
   mis = d?.mis || LS.get('mission', null); if (mis && (mis.d !== tag() || mis.kids.length > 1)) mis = null;
   if (d?.sicht && (d.sicht.n !== 'spiel' || (mis && d.akt))) { sicht = d.sicht; if (sicht.n === 'spiel') { akt = d.akt; if (akt.phase === 'zeigen') akt.phase = 'bereit'; } }
-  zeichne(); verbinden();
+  zeichne(); verbinden(); meldungenLaden();
 }
 hot?.ready ? hot.ready(los) : los(hot?.data);
 }

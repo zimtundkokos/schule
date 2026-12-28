@@ -44,18 +44,22 @@ else {
   const W = 'apfel birne wolke stern mond sonne regen wind berg wiese blume baum fisch vogel igel hase tiger zebra kamel pinguin lampe tisch ball drachen rakete insel boot segel anker muschel sand welle stein feder nest zelt trommel pinsel kreide koffer'.split(' ');
   const passwort = () => `${W[zufall(W.length)]}-${W[zufall(W.length)]}-${1000 + zufall(9000)}`;
   const fehler = t => Object.assign(new Error(t), { text: t });
+  // Leer heißt: die App denkt sich eins aus.
+  const wahlwort = v => { const p = (v || '').trim(); if (!p) return passwort(); if (p.length < 6) throw fehler('Das Passwort ist zu kurz. Es braucht mindestens 6 Zeichen.'); if (p.length > 60) throw fehler('Das Passwort ist zu lang. Es darf höchstens 60 Zeichen haben.'); return p; };
+  const schwach = e => /weak-password|password-does-not-meet/.test(e.code) ? fehler('Firebase nimmt dieses Passwort nicht an. Bitte nimm ein längeres.') : e;
   const verwaltung = {
     async liste() {
       const [z, r] = await Promise.all([getDocs(collection(fs, 'zugaenge')), getDocs(collection(fs, 'rollen'))]), R = Object.fromEntries(r.docs.map(x => [x.id, x.data()]));
       return z.docs.map(x => ({ id: x.id, ...x.data(), kinder: R[x.id]?.kinder || [], aktiv: !!R[x.id]?.aktiv })).sort((a, b) => a.name.localeCompare(b.name));
     },
-    async anlegen(name, kinder) {
-      const n = kurz(name), p = passwort();
+    async anlegen(name, kinder, wunsch) {
+      const n = kurz(name);
       if (!/^[a-z0-9][a-z0-9._-]{1,19}$/.test(n)) throw fehler('Der Anmeldename braucht 2 bis 20 Buchstaben oder Zahlen.');
       if (!kinder.length) throw fehler('Bitte wähle mindestens ein Profil aus.');
+      const p = wahlwort(wunsch);
       await zweit(async a => {
         let u; try { u = (await createUserWithEmailAndPassword(a, n + DOMAIN, p)).user; }
-        catch (e) { throw e.code === 'auth/email-already-in-use' ? fehler('Diesen Anmeldenamen gibt es schon.') : e.code === 'auth/operation-not-allowed' || e.code === 'auth/admin-restricted-operation' ? fehler('Firebase erlaubt gerade keine neuen Konten. Bitte prüfe unter Authentication, ob E-Mail/Passwort und die Registrierung eingeschaltet sind.') : e; }
+        catch (e) { throw e.code === 'auth/email-already-in-use' ? fehler('Diesen Anmeldenamen gibt es schon.') : e.code === 'auth/operation-not-allowed' || e.code === 'auth/admin-restricted-operation' ? fehler('Firebase erlaubt gerade keine neuen Konten. Bitte prüfe unter Authentication, ob E-Mail/Passwort und die Registrierung eingeschaltet sind.') : schwach(e); }
         try { const b = writeBatch(fs); b.set(doc(fs, 'zugaenge', u.uid), { name: n, passwort: p }); b.set(doc(fs, 'rollen', u.uid), { kinder, aktiv: true }); await b.commit(); }
         catch (e) { await deleteUser(u).catch(() => {}); throw e; }
       });
@@ -63,9 +67,10 @@ else {
     },
     ändern: (id, was) => setDoc(doc(fs, 'rollen', id), was, { merge: true }),
     // Firebase lässt fremde Passwörter nur mit einem Server ändern. Deshalb meldet sich die App kurz als dieses Kind an.
-    async neuesPasswort(z) {
-      const p = passwort(); await setDoc(doc(fs, 'zugaenge', z.id), { neu: p }, { merge: true });
-      await zweit(async a => { let u; try { u = (await signInWithEmailAndPassword(a, z.name + DOMAIN, z.passwort)).user; } catch (e) { if (z.neu && e.code !== 'auth/network-request-failed') u = (await signInWithEmailAndPassword(a, z.name + DOMAIN, z.neu)).user; else throw e; } await updatePassword(u, p); });
+    vorschlag: passwort,
+    async neuesPasswort(z, wunsch) {
+      const p = wahlwort(wunsch); await setDoc(doc(fs, 'zugaenge', z.id), { neu: p }, { merge: true });
+      await zweit(async a => { let u; try { u = (await signInWithEmailAndPassword(a, z.name + DOMAIN, z.passwort)).user; } catch (e) { if (z.neu && e.code !== 'auth/network-request-failed') u = (await signInWithEmailAndPassword(a, z.name + DOMAIN, z.neu)).user; else throw e; } try { await updatePassword(u, p); } catch (e) { throw schwach(e); } });
       await setDoc(doc(fs, 'zugaenge', z.id), { name: z.name, passwort: p }); return p;
     },
     async löschen(z) {
