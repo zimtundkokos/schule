@@ -375,6 +375,38 @@ const LESEN = [[
 
 /* ---------- 1. Klasse ---------- */
 // Wort in Silben | Bild | Anlaut | Endlaut (– = nicht verwenden)
+// Kurze Sätze für die 1. Klasse: Satz|richtiges Bild|falsch|falsch
+const SAETZE1 = [lines(`
+Oma ist da.|👵|🐶|🚗
+Opa ist da.|👴|🐟|🌳
+Das ist rot.|🍎|🍋|🥒
+Das ist gelb.|🍋|🍓|🐸
+Das ist ein Ball.|⚽|🚗|🐱
+Das ist ein Hut.|🎩|🐶|🍎
+Das ist ein Auto.|🚗|🐟|🌹
+Das ist ein Hase.|🐰|🐟|🐘
+Das ist eine Rose.|🌹|🌳|⚽
+Es ist Nacht.|🌙|☀️|🍎`), lines(`
+Der Hund ist braun.|🐶|🐸|🐟
+Der Frosch ist grün.|🐸|🐷|🐻
+Im Wasser ist ein Fisch.|🐟|🐱|🐔
+Es regnet heute.|🌧️|☀️|⛄
+Die Sonne ist warm.|☀️|🌧️|⛄
+Der Mann ist aus Schnee.|⛄|🌳|🐻
+Das Haus hat ein Dach.|🏠|🚲|🍌
+Die Banane ist krumm.|🍌|🍎|🥕
+Ich esse ein Eis.|🍦|🍕|🥕
+Das Rad hat zwei Reifen.|🚲|⛵|🐴`), lines(`
+Es ist grau und hat einen langen Rüssel.|🐘|🐭|🐺
+Es hat vier Reifen und fährt auf der Straße.|🚗|⛵|🚲
+Es gibt Milch und frisst Gras.|🐄|🐱|🐔
+Es ist orange und der Hase mag es.|🥕|🍌|🍇
+Man kann darin Tee trinken.|☕|📕|👟
+Man kann es lesen.|📕|⚽|🔑
+Damit kann man die Tür aufmachen.|🔑|✏️|🍴
+Es fliegt am Himmel und hat Flügel aus Metall.|✈️|🐦|🚗
+Es legt Eier und sagt „Gack“.|🐔|🐶|🐴
+Man zieht sie an den Fuß.|🧦|🧤|🎩`)].map(l => l.map(x => Array.isArray(x) ? x : x.split('|')));
 const BILD = lines(`
 O-ma|👵|O|a
 O-pa|👴|O|a
@@ -558,6 +590,18 @@ const G = {
   const x = next(BILD.filter(b => l === 1 ? b.w.length < 5 : b.w.length > 4 && b.w.length < 9), k), o = mix(r, BILD.filter(b => b !== x && b.an !== x.an)).slice(0, 1).concat(mix(r, BILD.filter(b => b !== x && b.an === x.an)).slice(0, 1), mix(r, BILD.filter(b => b !== x && b.an !== x.an)).slice(1, 3)).slice(0, 3);
   return [{ ...pick(r, x.p, o.map(b => b.p)), bild: 1, big: x.w, q: 'Lies das Wort. Welches Bild passt?', say: 'Lies das Wort. Welches Bild passt?', hint: 'Lies in Silben: ' + x.sil.join(' - '), loes: x.w }];
  },
+ abc(r, l, k) {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', x = next((l === 1 ? 'AEIMORSTLNUFH' : l === 2 ? 'BDPQGWJKZVYEAM' : 'BCDEFGHIJKLMNOPQRSTUVWXY').split(''), k), nah = { B: 'dph', D: 'bpq', P: 'qbd', Q: 'pgd', G: 'qjd', W: 'vmn', M: 'nwu', J: 'igt', V: 'wuy', Y: 'vgx', K: 'hxt', Z: 'sxn', E: 'aoc', A: 'eod' }[x];
+  if (l === 3) { const n = A[A.indexOf(x) + 1]; return [{ ...pick(r, n, A.split('').filter(y => y !== n && y !== x && Math.abs(A.indexOf(y) - A.indexOf(n)) < 5), 3), big: `${x}  __`, q: 'Welcher Buchstabe kommt im ABC danach?', hint: 'Sag das ABC leise auf.', loes: `${x} ${n}` }]; }
+  const gern = r() < .5 && l === 1, wahl = l === 2 ? nah.split('') : 'aeimorstlnufh'.split('').filter(y => y !== x.toLowerCase() && !(x === 'I' && y === 'l') && !(x === 'L' && y === 'i'));
+  return gern ? [{ ...pick(r, x, wahl.map(y => y.toUpperCase()), 3), big: x.toLowerCase(), q: 'Welcher große Buchstabe gehört dazu?', hint: 'Große und kleine Buchstaben sind Paare.', loes: `${x} ${x.toLowerCase()}` }] : [{ ...pick(r, x.toLowerCase(), wahl, 3), big: x, q: 'Welcher kleine Buchstabe gehört dazu?', hint: 'Große und kleine Buchstaben sind Paare.', loes: `${x} ${x.toLowerCase()}` }];
+ },
+ fehlt(r, l, k) {
+  const vok = /[aeiou]/, p = BILD.filter(b => l === 1 ? b.an.length === 1 && b.w.length < 7 : l === 2 ? b.w.length < 6 && !/ei|au|eu|ie|äu|aa|ee|oo/i.test(b.w) && vok.test(b.w.slice(1)) : b.w.length > 4 && b.w.length < 9 && !/ei|au|eu|ie|äu|aa|ee|oo/i.test(b.w) && vok.test(b.w.slice(1))), x = next(p, k), i = l === 1 ? 0 : x.w.slice(1).search(vok) + 1, a = x.w[i];
+  const taub = { K: 'G', G: 'K', B: 'P', P: 'B', Z: 'S', S: 'Z', T: 'D', D: 'T', F: 'V', V: 'F' };
+  return [{ ...pick(r, a, (l === 1 ? 'OHNMRBFSLKTPG' : 'aeiou').split('').filter(y => y !== a && y !== taub[a]), l === 1 ? 3 : 4), pic: x.p, big: x.w.slice(0, i) + '_' + x.w.slice(i + 1), q: 'Welcher Buchstabe fehlt?', say: `${x.w}. Welcher Buchstabe fehlt bei ${x.w}?`, wort: x.w, hint: 'Sprich das Wort ganz langsam.', loes: x.w }];
+ },
+ lesen2(r, l, k) { const [s, a, b, c] = next(SAETZE1[l - 1], k); return [{ ...pick(r, a, [b, c]), bild: 1, big: s, q: 'Lies den Satz. Welches Bild passt?', say: 'Lies den Satz. Welches Bild passt?', hint: 'Lies Wort für Wort. Zeig mit dem Finger mit.', loes: s }]; },
  menge(r, l) { const n = l === 1 ? ri(r, 3, 10) : l === 2 ? ri(r, 8, 20) : ri(r, 11, 20); return [{ ...pick(r, n, near(r, n, [-2, -1, 1, 2])), punkte: n, q: 'Wie viele Bälle sind es?', hint: 'Eine halbe Reihe hat 5 Bälle. Eine ganze Reihe hat 10.', loes: `Es sind ${n}.` }]; },
  plus(r, l) { let a, b; if (l === 1) { a = ri(r, 1, 8); b = ri(r, 1, 10 - a); } else if (l === 2) { a = ri(r, 11, 17); b = ri(r, 1, 20 - a); } else { a = ri(r, 4, 9); b = ri(r, 11 - a, 9); } const z = a + b; return [{ ...pick(r, z, near(r, z, [-2, -1, 1, 2])), fire: 1, big: `${a} + ${b}`, q: 'Tippe das richtige Ergebnis an!', say: `Wie viel ist ${a} plus ${b}?`, bilder: [a, b], hint: l === 3 ? `Erst bis zur 10: ${a} + ${10 - a}, dann noch ${b - (10 - a)}.` : 'Zähle die Bälle zusammen.', loes: `${a} + ${b} = ${z}` }]; },
  minus(r, l) { let a, b; if (l === 1) { a = ri(r, 3, 10); b = ri(r, 1, a - 1); } else if (l === 2) { a = ri(r, 12, 19); b = ri(r, 1, a - 10); } else { a = ri(r, 11, 18); b = ri(r, a - 9, 9); } const z = a - b; return [{ ...pick(r, z, near(r, z, [-2, -1, 1, 2])), fire: 1, big: `${a} − ${b}`, q: 'Tippe das richtige Ergebnis an!', say: `Wie viel ist ${a} minus ${b}?`, bilder: [a, -b], hint: l === 3 ? `Erst bis zur 10: ${a} − ${a - 10}, dann noch ${b - (a - 10)} weg.` : 'Die durchgestrichenen Bälle gehen weg.', loes: `${a} − ${b} = ${z}` }]; },
@@ -593,10 +637,13 @@ lesen|Lesen und Antworten|d|Lese-Lichtung
 form|Zeitformen und Wortarten|d|Verwandlungskünstler
 silben|Silbentrennung|d|Silbensäge
 hsu|Heimat- und Sachunterricht|h|Forscherpfad
-anlaut|Laute hören|d|Anpfiff!
-klatsch|Silben klatschen|d|Fanklatschen
-bauen|Wörter bauen|d|Wort-Aufstellung
-lesen1|Wörter lesen|d|Lese-Treffer
+anlaut|Laute hören|b|Buchstaben
+abc|Große und kleine Buchstaben|b|Buchstaben
+fehlt|Fehlende Buchstaben|b|Buchstaben
+klatsch|Silben klatschen|l|Lesen
+bauen|Wörter bauen|l|Lesen
+lesen1|Wörter lesen|l|Lesen
+lesen2|Sätze lesen|l|Lesen
 menge|Mengen erkennen|m|Bälle zählen
 plus|Plusaufgaben|m|Elfmeter Plus
 minus|Minusaufgaben|m|Elfmeter Minus

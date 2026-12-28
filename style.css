@@ -1,20 +1,19 @@
-:root{color-scheme:light;--auf:#fff;--kante:#cf9610;--tief:#1f5f8b;--mittel:#184b70;--blatt:#fff;--ink:#12302d;--leise:#4c6662;--sonne:#ffc83d;--rot:#d8442f;--hell:#e4f1ea;--linie:#b9d2c8}
-:root[data-thema=kuschel]{--tief:#f7b6d0;--mittel:#ee93b8;--auf:#4a1d42;--ink:#43203f;--leise:#7a4b70;--sonne:#ffd84d;--kante:#dba61d;--hell:#fff0f6;--linie:#f0bdd3}
-:root[data-thema=fussball]{--tief:#2f8f43;--mittel:#1f6d31;--auf:#fff;--ink:#14263f;--leise:#475a75;--sonne:#ffd42e;--kante:#c99a08;--hell:#e8f2fd;--linie:#b7cfe8}
-:root[data-thema=eltern]{--hell:#eaf1f6;--linie:#c3d3df;--ink:#17303f;--leise:#4d6372}
-[data-thema=kuschel] body{background:var(--tief) radial-gradient(circle at 50% 50%,#fbc9dd 0 26%,#fbc9dd00 27%) 0 0/340px 340px}
-[data-thema=fussball] body{background:repeating-linear-gradient(90deg,#2f8f43 0 110px,#348f3f00 110px 220px),#38a04d}
-[data-thema=eltern] body{background:#fff}
+:root{color-scheme:light;--auf:#2c1150;--ink:#2c1150;--leise:#5f4a78;--blatt:#fffdf9;--kante:#2c1150;--tief:#fbe6cf;--mittel:#fff;--sonne:#ffd12e;--rot:#d8442f;--hell:#fdf1e4;--linie:#cbb8dc;--grund:url(bild/g-schule.webp);--rund:26px 16px 30px 14px/16px 28px 14px 26px;--rundk:16px 11px 18px 10px/11px 17px 10px 16px;--pinsel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 20' preserveAspectRatio='none'%3E%3Cpath d='M4 13C60 5 150 3 292 6 298 7 296 11 288 11 200 11 120 13 60 18 30 20 0 18 4 13Z' fill='%23ffc61f'/%3E%3Cpath d='M20 18C90 13 170 12 250 13' stroke='%23ffc61f' stroke-width='2' fill='none'/%3E%3C/svg%3E");--klecks:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 110' preserveAspectRatio='none'%3E%3Cpath d='M22 38C14 30 30 24 44 22 40 14 62 12 78 11 100 3 140 6 158 13 176 14 180 22 176 27 194 32 198 42 188 48 200 58 192 70 182 72 188 84 170 90 156 90 140 102 100 106 78 99 56 104 34 96 32 88 12 86 6 74 16 68 2 58 6 44 22 38Z' fill='%23ffd94f'/%3E%3Ccircle cx='190' cy='92' r='4' fill='%23ffd94f'/%3E%3Ccircle cx='10' cy='24' r='5' fill='%23ffd94f'/%3E%3C/svg%3E")}
+:root[data-thema=kuschel]{--tief:#fcdbe6;--hell:#fff0f6;--linie:#e3b6d6;--grund:url(bild/g-kuschel.webp)}
+:root[data-thema=fussball]{--tief:#d3ecc4;--hell:#eef8e6;--linie:#a9cf9c;--grund:url(bild/g-fussball.webp)}
+:root[data-thema=eltern]{--hell:#f3edf8;--linie:#cbb8dc}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tief) var(--grund) center/cover}
+[data-thema=eltern] body::before{background:#fff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--tief);color:var(--ink);font:18px/1.5 Andika,"Comic Neue",Verdana,sans-serif;overflow-x:clip}
-h1,h2,h3,.dick{font-family:Grandstander,Andika,Verdana,sans-serif;line-height:1.08;margin:0;font-weight:800;text-wrap:balance}
+body{margin:0;color:var(--ink);font:18px/1.5 Andika,"Comic Neue",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3,.dick{font-family:Knewave,Grandstander,Andika,sans-serif;line-height:1.15;margin:0;font-weight:400;text-wrap:balance}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:16px;min-height:48px;touch-action:manipulation}
 :focus-visible{outline:4px solid #1f93a3;outline-offset:2px}
-.haupt{background:var(--sonne);color:var(--ink);font-family:Grandstander,Andika,sans-serif;font-weight:800;font-size:21px;padding:12px 28px;box-shadow:0 5px 0 var(--kante)}
-.haupt:active{transform:translateY(4px);box-shadow:0 1px 0 var(--kante)}.haupt:disabled{opacity:.45;cursor:default}
-.neben{background:var(--hell);padding:10px 20px}
+.haupt{background:var(--sonne);color:var(--ink);font-family:Knewave,Grandstander,Andika,sans-serif;font-weight:400;font-size:21px;padding:10px 28px 12px;border:3px solid var(--kante);border-radius:var(--rundk);box-shadow:3px 5px 0 var(--kante)}
+.haupt:active{transform:translateY(4px);box-shadow:1px 1px 0 var(--kante)}.haupt:disabled{opacity:.45;cursor:default}
+.neben{background:var(--hell);padding:8px 20px;border:2.5px solid var(--ink);border-radius:var(--rundk)}
 .klein{background:none;color:var(--auf);text-decoration:underline;text-underline-offset:4px;padding:8px 12px;font-size:16px}
 p{margin:0}
 .tier{display:block;height:auto}
@@ -22,52 +21,45 @@ p{margin:0}
 /* Start */
 .start{min-height:100%;display:grid;grid-template-rows:minmax(300px,1fr) auto;position:relative}
 .bühne{position:relative;overflow:hidden}
-.szene{position:absolute;inset:0;width:100%;height:100%}
+.szene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
 .titel{position:absolute;left:max(4vw,16px);top:max(3vh,16px);max-width:calc(100% - 32px)}
 .titel h1{line-height:0}.logo{width:clamp(190px,30vw,330px);height:auto;overflow:visible}.form .logo{width:min(320px,100%)}
-.titel p{margin-top:8px;font-size:17px;background:#fff;color:var(--ink);border-radius:99px;padding:4px 16px;width:max-content;max-width:100%}
-.wahl{background:var(--tief);padding:18px max(4vw,16px) 14px;color:var(--auf)}
+.titel p{margin-top:8px;font-size:17px;font-weight:700;background:#ffd94f;color:var(--ink);border-radius:var(--rundk);transform:rotate(-2deg);padding:3px 16px;width:max-content;max-width:100%}
+.wahl{border-top:4px solid var(--ink);position:relative;padding:18px max(4vw,16px) 14px;color:var(--auf)}
 .kinder{display:grid;justify-content:center;grid-template-columns:repeat(var(--n,3),minmax(0,324px));gap:14px;max-width:1000px;margin:-74px auto 0;position:relative}
-.kinder button{background:#fff;color:var(--ink);padding:12px 8px 14px;border-radius:24px;box-shadow:0 6px 0 #0d3550;display:grid;justify-items:center;gap:6px}
-.kinder .tier{height:118px;width:100%}.k-kuschel{background:#ffd6e6!important;color:#43203f!important}.k-fussball{background:#bfe8b9!important;color:#14263f!important}
-.kinder b{font:800 clamp(19px,2.6vw,26px)/1.1 Grandstander,Andika,sans-serif;overflow-wrap:anywhere}
+.kinder button{background:#fff;color:var(--ink);padding:12px 8px 14px;border:3px solid var(--ink);border-radius:var(--rund);box-shadow:4px 6px 0 var(--ink);display:grid;justify-items:center;gap:6px}
+.kinder .tier{height:128px;width:100%;object-fit:contain}.k-kuschel{background:#fcdbe6 url(bild/g-kuschel.webp) center/cover!important}.k-fussball{background:#d3ecc4 url(bild/g-fussball.webp) center/cover!important}
+.kinder b{font:400 clamp(19px,2.6vw,26px)/1.1 Knewave,Grandstander,Andika,sans-serif;overflow-wrap:anywhere}
 .fuss{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;align-items:center;margin-top:16px}
 .fuss .haupt{font-size:18px}
-.stand{font-size:14px;text-align:center;color:#d3e6f3;margin-top:4px}
+.stand{font-size:14px;text-align:center;color:var(--leise);margin-top:4px}
 
 /* Kind */
 .seite{max-width:980px;margin:0 auto;padding:16px max(3vw,16px) 40px;color:var(--auf)}
 .kopf{display:flex;align-items:center;gap:12px;margin-bottom:16px}
-.kopf h1{font-size:clamp(28px,4.4vw,42px);flex:1}
-.rund{width:52px;height:52px;border-radius:50%;background:var(--mittel);color:var(--auf);flex:none;display:grid;place-items:center;padding:0}
+.kopf h1{font-size:clamp(28px,4.4vw,42px);flex:1;padding-bottom:12px;background:var(--pinsel) left bottom/min(260px,80%) 13px no-repeat}
+.rund{width:52px;height:52px;border-radius:50%;background:var(--mittel);color:var(--auf);flex:none;display:grid;place-items:center;padding:0;border:3px solid var(--ink)}
 .rund svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .lager{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:stretch}
-.nische{align-self:start;height:min(430px,60vh);position:sticky!important;top:0;border-radius:28px;display:grid;place-items:end center;padding:18px 18px 0;overflow:hidden;position:relative;min-height:300px}
+.nische{align-self:start;height:min(430px,60vh);position:sticky!important;top:0;border:3px solid var(--ink);border-radius:var(--rund);display:grid;place-items:end center;padding:18px 18px 0;overflow:hidden;position:relative;min-height:300px}
 .nische>.tier{width:min(230px,84%);position:relative}
 .tun{display:grid;gap:14px;align-content:start}
-.karte{background:#fff;color:var(--ink);border-radius:24px;padding:18px 20px}
+.karte{background:var(--blatt);color:var(--ink);border:3px solid var(--ink);border-radius:var(--rund);box-shadow:4px 5px 0 #2c115026;padding:18px 20px}
 .karte h2{font-size:25px;margin-bottom:6px}
 .karte .haupt,.karte .neben{margin-top:12px}
-.woche{display:flex;gap:8px;margin-top:10px}
-.woche span{flex:1;text-align:center;font-size:14px}
-.woche i{display:block;height:40px;border-radius:12px;background:var(--hell);margin-bottom:4px;border:2px solid transparent}
-.woche .da i{background:var(--sonne)}.woche .heute i{border-color:var(--ink)}
 .schrank{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .schrank button{background:var(--hell);padding:6px 14px;font-size:16px}
 .schrank [aria-pressed=true]{background:var(--ink);color:#fff}
 .schrank button:disabled{opacity:.5;cursor:default}
-.spiele{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px;margin:8px 0 22px}
-.spiele button{background:#fff;color:var(--ink);text-align:left;padding:12px 16px}
-.spiele b{display:block;font:800 19px/1.2 Grandstander,Andika,sans-serif}.spiele small{font-size:14px;color:var(--leise)}
 
 /* Aufgabe */
 .spiel{min-height:100%;display:grid;grid-template-rows:auto 1fr;max-width:900px;margin:0 auto;padding:10px max(2vw,12px) 14px;gap:10px}
 .oben{display:flex;align-items:center;gap:10px}
 .pfad{flex:1;display:flex;align-items:flex-end;gap:4px;height:64px;padding-bottom:6px}
-.pfad i{flex:1;height:14px;border-radius:7px;background:var(--mittel);position:relative}
+.pfad i{flex:1;height:14px;border-radius:7px;background:var(--mittel);border:2px solid var(--ink);position:relative}
 .pfad .war{background:var(--sonne)}.pfad>svg{width:44px;height:38px;flex:none;align-self:flex-end}
 .pfad .tier{position:absolute;width:42px;bottom:8px;left:50%;margin-left:-21px}
-.blatt{background:#fff;border-radius:28px;padding:clamp(14px,2.6vw,28px);display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;text-align:center}
+.blatt{background:var(--blatt);border:3px solid var(--ink);border-radius:var(--rund);box-shadow:4px 5px 0 #2c115026;padding:clamp(14px,2.6vw,28px);display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;text-align:center}
 .wer{background:var(--sonne);border-radius:12px;padding:3px 14px;font-weight:700}
 .frage:empty{display:none}.frage{font-size:clamp(19px,2.6vw,26px);max-width:34em}
 .gross{font:700 clamp(32px,6.4vw,54px)/1.2 Andika,sans-serif;overflow-wrap:anywhere;white-space:pre-wrap}
@@ -76,15 +68,15 @@ p{margin:0}
 .story b{display:block}
 .pic{font-size:clamp(84px,16vw,130px);line-height:1.15}
 .opts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}
-.opts button{background:var(--hell);border:3px solid var(--linie);min-width:92px;min-height:64px;padding:8px 20px;font-size:clamp(20px,2.8vw,26px)}
+.opts button{background:var(--hell);border:2.5px solid var(--ink);border-radius:var(--rundk);min-width:92px;min-height:64px;padding:8px 20px;font-size:clamp(20px,2.8vw,26px)}
 .opts.lang{flex-direction:column;align-items:stretch;max-width:38em}.opts.lang button{text-align:left;font-size:18px;line-height:1.4;min-height:54px}
 .opts.bild button{font-size:64px;line-height:1.2;padding:8px 22px}
 .opts .weg{opacity:.35;text-decoration:line-through}.opts .ja,.ja{background:#bfe8c8!important;border-color:#2c8a4b!important}
-.nacht{border-radius:22px;width:100%;padding:26px 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;justify-items:center;background:var(--mittel)}
-[data-thema=fussball] .nacht{background:repeating-linear-gradient(90deg,#2f8f43 0 12.5%,#3aa04e 12.5% 25%)}[data-thema=kuschel] .nacht{background:#d9c2f5}
+.nacht{border:3px solid var(--ink);border-radius:var(--rund);width:100%;padding:26px 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;justify-items:center;background:var(--mittel)}
+[data-thema=fussball] .nacht{background:#7cc46f url(bild/n-fussball.webp) 50% 100%/cover}[data-thema=kuschel] .nacht{background:#e2d0f7 url(bild/g-kuschel.webp) center/cover}
 .nacht button{position:relative;width:min(150px,100%);aspect-ratio:1;min-height:0;background:none;padding:0;font-weight:700;font-size:clamp(18px,3.4vw,28px);animation:flug 5s ease-in-out infinite alternate}
-.nacht svg{position:absolute;inset:0;width:100%;height:100%}.nacht span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;white-space:nowrap;color:#14263f}
-[data-thema=kuschel] .nacht span{top:82%;background:#fff;border-radius:12px;padding:1px 12px;line-height:1.35}
+.nacht img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.nacht span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;white-space:nowrap;color:var(--ink)}[data-thema=fussball] .nacht span{background:#fff;border:2.5px solid var(--ink);border-radius:50%;width:2.1em;height:2.1em;display:grid;place-items:center}
+[data-thema=kuschel] .nacht span{top:84%;background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:1px 12px;line-height:1.35}
 .nacht button:nth-child(2n){animation-duration:4.1s;animation-direction:alternate-reverse}.nacht button:nth-child(3){animation-duration:6s}
 .nacht .weg{opacity:.3}.nacht .ja{background:radial-gradient(#fff 50%,#fff0 72%)!important}
 @keyframes flug{from{transform:translate(-7px,12px)}to{transform:translate(7px,-12px)}}
@@ -113,29 +105,28 @@ input,textarea,select{background:#fff;border:3px solid var(--linie);border-radiu
 .punkte{display:grid;grid-template-columns:repeat(10,minmax(0,34px));gap:6px;justify-content:center;width:100%}
 .punkte i{aspect-ratio:1;border-radius:50%;background:var(--rot)}.punkte i:nth-child(10n+6){margin-left:6px;margin-right:-6px}.punkte i:nth-child(10n+7),.punkte i:nth-child(10n+8),.punkte i:nth-child(10n+9),.punkte i:nth-child(10n){position:relative;left:6px}
 .punkte .leer{background:none;border:3px solid var(--linie)}.punkte .b{background:#1f93a3}.punkte .x{background:#fff;border:3px solid var(--rot);background-image:linear-gradient(45deg,#fff0 44%,var(--rot) 45% 55%,#fff0 56%)}
-[data-thema=fussball] .punkte i:not(.leer){background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18.5' fill='%23fff' stroke='%231c2433' stroke-width='2.5'/%3E%3Cpath d='M20 12l7.600 5.500-2.900 9h-9.400l-2.900-9z' fill='%231c2433'/%3E%3Cpath d='M20 12V3M27.600 17.500l8-3M24.700 26.500l5 7M15.300 26.500l-5 7M12.400 17.500l-8-3' stroke='%231c2433' stroke-width='2.500'/%3E%3C/svg%3E") center/contain no-repeat}[data-thema=fussball] .punkte .b{outline:4px solid #ffd42e;outline-offset:-1px}[data-thema=fussball] .punkte .x{border:0;opacity:.45;background:linear-gradient(45deg,#d8442f00 44%,#d8442f 45% 55%,#d8442f00 56%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18.5' fill='%23fff' stroke='%231c2433' stroke-width='2.5'/%3E%3Cpath d='M20 12l7.600 5.500-2.900 9h-9.400l-2.900-9z' fill='%231c2433'/%3E%3Cpath d='M20 12V3M27.600 17.500l8-3M24.700 26.500l5 7M15.300 26.500l-5 7M12.400 17.500l-8-3' stroke='%231c2433' stroke-width='2.500'/%3E%3C/svg%3E") center/contain no-repeat!important}
-.zhaus{width:220px}.zhaus .dach{background:var(--rot);color:#fff;clip-path:polygon(50% 0,100% 100%,0 100%);padding:40px 0 6px;font:800 36px/1 Grandstander,sans-serif}
+[data-thema=fussball] .punkte i:not(.leer){background:url(bild/ball.webp) center/contain no-repeat}[data-thema=fussball] .punkte .b{outline:4px solid #ffd42e;outline-offset:-1px}[data-thema=fussball] .punkte .x{border:0;opacity:.45;background:linear-gradient(45deg,#d8442f00 44%,#d8442f 45% 55%,#d8442f00 56%),url(bild/ball.webp) center/contain no-repeat!important}
+.zhaus{width:220px}.zhaus .dach{background:var(--rot);color:#fff;clip-path:polygon(50% 0,100% 100%,0 100%);padding:40px 0 6px;font:400 36px/1 Knewave,Grandstander,Andika,sans-serif}
 .zhaus div:last-child{display:grid;grid-template-columns:1fr 1fr;background:#f3d7b3;padding:12px;gap:12px;font-size:34px;font-weight:700;align-items:center}
 .strahl{width:min(460px,96%);padding:0 10px}.strahl div{position:relative;height:30px;border-bottom:5px solid var(--ink);margin-bottom:4px}.strahl i{position:absolute;bottom:-3px;width:20px;height:20px;border-radius:50%;background:var(--rot);margin-left:-10px}.strahl u{position:absolute;left:50%;bottom:-10px;width:3px;height:16px;background:var(--ink)}.strahl p{display:flex;justify-content:space-between;font-size:18px}
 .tipp{background:#fff1c4;border-radius:16px;padding:10px 18px;max-width:36em}
-.rück{border-radius:16px;padding:12px 20px;max-width:36em;background:var(--hell)}.rück b{font:800 23px/1.2 Grandstander,Andika,sans-serif;display:block}
+.rück{border-radius:16px;padding:12px 20px;max-width:36em;background:var(--hell)}.rück b{font:400 23px/1.2 Knewave,Grandstander,Andika,sans-serif;display:block}
 .knöpfe{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;padding-top:8px}
 
 /* Ziel */
 .ziel{min-height:100%;display:grid;grid-template-rows:minmax(280px,46vh) auto;color:var(--auf)}
 .ziel .inhalt{padding:22px 16px 34px;display:grid;gap:14px;justify-items:center;text-align:center;align-content:start}
-.ziel h1{font-size:clamp(32px,5vw,48px)}
+.ziel .bühne{border-bottom:4px solid var(--ink)}.ziel h1{padding-bottom:12px;background:var(--pinsel) center bottom/100% 14px no-repeat;font-size:clamp(32px,5vw,48px)}
 .ziel .tiere{display:flex;gap:10px;justify-content:center;margin-top:-110px;position:relative}.ziel .tiere .tier{width:112px}
 .neu{animation:auf 1s ease-out}.hüpf{animation:hüpf .7s ease-out 3}
 @keyframes auf{from{opacity:0;transform:translateY(-60px)}}@keyframes hüpf{50%{transform:translateY(-18px)}}
-.balken{width:min(420px,90vw);height:18px;background:var(--linie);border-radius:9px;overflow:hidden}.balken i{display:block;height:100%;background:var(--sonne)}
+.balken{width:min(420px,90vw);height:20px;background:#e2d6f7;border:2px solid var(--ink);border-radius:9px;overflow:hidden}.balken i{display:block;height:100%;background:var(--sonne)}
 
 /* Formulare, Eltern */
 .form{display:grid;gap:14px}.form label{display:grid;gap:4px;font-weight:700}.zwei{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 textarea{min-height:170px;line-height:1.6;resize:vertical}
-.prüf{list-style:none;margin:0;padding:0;display:grid;gap:4px}.prüf li::before{content:"○";margin-right:10px;font-weight:700}.prüf .ok::before{content:"✓";color:#2c8a4b}
-.karte .balken{width:100%;margin:8px 0}.zahl{font:800 44px/1 Grandstander,Andika,sans-serif}.leise{color:var(--leise);font-size:16px}
-.stand-gross{text-align:center;margin-bottom:16px}.stand-gross .zahl{font-size:clamp(64px,14vw,104px);display:block;margin-top:10px}
+.karte .balken{width:100%;margin:8px 0}.zahl{display:inline-block;background:var(--klecks) center/100% 100% no-repeat;padding:12px 26px 14px;font:400 44px/1 Knewave,Grandstander,Andika,sans-serif}.leise{color:var(--leise);font-size:16px}
+.stand-gross{text-align:center;margin-bottom:16px}.stand-gross .zahl{font-size:clamp(64px,14vw,104px);display:table;margin:0 auto;padding:22px 60px 26px}
 .lohn{display:grid;gap:4px;margin-bottom:16px}.lohn>div{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;padding:8px 0}.lohn .bild{font-size:36px;line-height:1.1;text-align:center}.lohn .balken{width:100%;margin:4px 0 0;height:14px}.rest{text-align:right;font-size:16px;line-height:1.35}.rest .da{color:#1f7a3a;font-weight:700}
 .buchung,.zeile-e{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:6px 0;border-top:2px solid var(--hell);overflow-wrap:anywhere}.zeile-e button{background:var(--hell);padding:6px 14px;min-height:44px;flex:none}.zeile-e button:disabled{opacity:.45}
 .werte{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}.werte label{align-content:end}summary{cursor:pointer;font-weight:700;padding:10px 0}
@@ -155,15 +146,25 @@ textarea{min-height:170px;line-height:1.6;resize:vertical}
 @media(max-width:480px){.nacht{padding:26px 4px;gap:2px}.kinder .tier{height:84px}.lohn>div{grid-template-columns:40px minmax(0,1fr) auto;gap:10px}.lohn .bild{font-size:28px}@keyframes flug{from{transform:translate(-2px,14px)}to{transform:translate(2px,-14px)}}}
 .zugang{border-top:2px solid var(--hell);padding:14px 0}.zugang code{font:700 18px ui-monospace,monospace}
 .fall circle{animation:fall 7s linear infinite alternate}@keyframes fall{to{transform:translate(12px,34px)}}
-.etappen,.sterne{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.etappen i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--hell);border:3px solid var(--linie);font:800 20px Grandstander,Andika,sans-serif}.etappen .jetzt{border-color:var(--kante);background:#fff}.etappen .da{background:var(--sonne);border-color:var(--kante)}.etappen svg{width:24px;height:24px}
+.etappen,.sterne{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.etappen i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--hell);border:3px solid var(--ink);font:400 20px Knewave,Grandstander,Andika,sans-serif}.etappen .jetzt{background:#fff;box-shadow:0 0 0 4px #ffd94f}.etappen .da{background:var(--sonne);border-color:var(--kante)}.etappen svg{width:24px;height:24px}
 .sterne{gap:4px}.sterne i{color:var(--linie);display:grid}.sterne svg{width:32px;height:32px}.sterne .da{color:#f5b800}.ziel .sterne,.stand-gross .sterne{justify-content:center}.pokale{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;color:#e0a400;margin-top:10px}.sterne .da svg,.etappen .da svg{color:inherit}.pokale svg{width:48px;height:48px}
 .reihe{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.reihe label{width:150px}
 .tafel{background:linear-gradient(#fde3d6,#fdeef0 34%,#fdf1ec);color:#2c1150;border-radius:28px;overflow:hidden;margin-bottom:16px;container-type:inline-size}
 .oberteil{position:relative;display:grid;grid-template-columns:31% minmax(0,1fr) 31%;align-items:end;min-height:47cqw}.links img,.rechts img{display:block;width:100%;-webkit-mask:linear-gradient(#000 82%,#0000);mask:linear-gradient(#000 82%,#0000)}.oberteil .tier{width:100%;height:auto;max-height:40cqw}
-.mitte{align-self:center;display:grid;justify-items:center;text-align:center;font-family:Grandstander,Andika,sans-serif;font-weight:800;line-height:1;padding:2cqw 0}.t1{font-size:5cqw;letter-spacing:.08em}.t2{font-size:5.4cqw;color:#4b1a78;border-bottom:.9cqw solid #ffc91f;border-radius:0 0 40% 10%;padding-bottom:1cqw;white-space:nowrap}
+.mitte{align-self:center;display:grid;justify-items:center;text-align:center;font-family:Knewave,Grandstander,Andika,sans-serif;font-weight:400;line-height:1;padding:2cqw 0}.t1{font-size:5cqw;letter-spacing:.08em}.t2{font-size:5.4cqw;color:#4b1a78;border-bottom:.9cqw solid #ffc91f;border-radius:0 0 40% 10%;padding-bottom:1cqw;white-space:nowrap}
 .klecks{display:grid;justify-items:center;margin:2.4cqw 0 2cqw;padding:2.4cqw 5cqw 1.4cqw;background:#ffd94f;border-radius:48% 52% 45% 55%/56% 48% 52% 44%}.klecks b{font-size:12.5cqw;line-height:.95}.klecks span{font-size:4.2cqw}.t3{font:700 max(12px,2.7cqw)/1.2 Andika,sans-serif;background:#ffdcc0;border-radius:99px;padding:.7cqw 2.4cqw}
 .tafel .lohn{padding:6px 14px;margin:0}.tafel .lohn>div{border:2px solid #ecd9f3;border-radius:99px;background:#fff8f6;padding:6px 26px 6px 6px}.lohn .bild img{display:block;width:100%;height:auto;border-radius:99px}.tafel .lohn>div{grid-template-columns:clamp(76px,17cqw,120px) minmax(0,1fr) auto}.tafel .balken{background:#d9c8fa}.tafel .balken i{background:#ffcd1c}.rest b{white-space:nowrap}.rest .da svg{width:20px;height:20px;vertical-align:-4px}.noch{color:#7d1fd0;font-weight:700}
 .noten{margin:12px 14px 16px;padding:12px 16px;border-radius:22px;background:#fbdcd4;text-align:center;font-size:16px}
 @media(max-width:480px){.tafel .lohn{padding:4px 8px}.tafel .lohn>div{border-radius:26px;gap:8px;padding:6px 12px 6px 6px;grid-template-columns:64px minmax(0,1fr) auto;font-size:15px;line-height:1.25}.tafel .rest{font-size:14px}}
-.verwaltung{position:absolute;right:max(4vw,16px);top:max(3vh,16px);background:#fff;color:var(--ink);font-weight:700;border-radius:99px;padding:8px 20px;min-height:48px;box-shadow:0 3px 0 #0003}
+.verwaltung{position:absolute;right:max(4vw,16px);top:max(3vh,16px);background:var(--blatt);color:var(--ink);font-weight:700;border:3px solid var(--ink);border-radius:var(--rundk);padding:6px 20px;min-height:48px;box-shadow:3px 4px 0 var(--ink)}
 @media(max-width:480px){.verwaltung{padding:6px 14px;font-size:16px;min-height:44px}}
+.gesamt{display:flex;align-items:center;gap:12px;background:#ffd94f;color:var(--ink);border:3px solid var(--ink);border-radius:var(--rund);box-shadow:4px 5px 0 var(--ink);padding:8px 20px;font:400 24px/1.1 Knewave,Grandstander,Andika,sans-serif}.gesamt:active{transform:translate(3px,4px);box-shadow:1px 1px 0 var(--ink)}
+.gesamt svg{width:34px;height:34px;color:#ff9d1c;flex:none;overflow:visible}.gesamt svg path{stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}.gesamt span{flex:1;text-align:left}.gesamt b{font:italic 900 34px/1 "Source Sans 3",Andika,sans-serif}.fuss .gesamt{font-size:19px;padding:6px 16px}.fuss .gesamt b{font-size:26px}.fuss .gesamt svg{width:26px;height:26px}
+.fächer{display:flex;gap:12px;flex-wrap:wrap}.fächer .haupt{flex:1 1 150px;min-height:84px;font-size:24px;padding-inline:8px;margin:6px 0 12px}.fächer .neben{flex:1;font:400 22px/1.1 Knewave,Grandstander,Andika,sans-serif;min-height:58px}
+.tafel{background:linear-gradient(#fdeee6,#fdf1ec);border:3px solid var(--ink);border-radius:26px;font-family:"Source Sans 3",Andika,sans-serif;font-weight:700}
+.original{position:relative}.original img{display:block;width:100%}.original b{position:absolute;left:49.6%;top:60.5%;transform:translate(-50%,-50%);font-family:"Source Sans 3",Andika,sans-serif;font-weight:900;font-style:italic;line-height:1;color:#2b0a45;letter-spacing:-.02em}
+.tafel .lohn{gap:.9cqw;padding:1cqw 1.6cqw}.tafel .lohn>div{border:0;border-top:1.5px solid #e3d3f6;border-right:2px solid #d3b4f2;border-radius:0 99px 99px 0;background:none;grid-template-columns:18cqw minmax(0,1fr) 23cqw;gap:1.8cqw;padding:.5cqw 1cqw .6cqw 0;font-size:max(14px,3.3cqw);line-height:1.2}
+.tafel .lohn .bild{font-size:7cqw}.tafel .balken{border:0;height:max(9px,1.9cqw);margin-top:.6cqw}.tafel .rest{text-align:center;font-size:max(13px,3.2cqw);line-height:1.25}.tafel .rest .da{color:#12a012;font-weight:700}.tafel .rest .da svg{width:1.15em;height:1.15em;vertical-align:-.2em}.tafel .noch{color:#8a1fe0}
+.tafel .noten{font:italic 700 max(13px,2.7cqw)/1.35 "Source Sans 3",Andika,sans-serif;margin:1.4cqw 1.6cqw 2cqw;padding:1.6cqw 2cqw}.tafel .noten b{font-weight:900}
+@media(max-width:480px){.tafel .lohn{padding:4px 4px 4px 6px}.tafel .lohn>div{grid-template-columns:62px minmax(0,1fr) 84px;border-radius:0 40px 40px 0;padding:4px 8px 4px 0}.gesamt{font-size:21px}}
+.noten{text-wrap:balance}
