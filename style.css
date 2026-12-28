@@ -103,7 +103,7 @@ input,textarea,select{background:#fff;border:3px solid var(--linie);border-radiu
 .punkte{display:grid;grid-template-columns:repeat(10,minmax(0,34px));gap:6px;justify-content:center;width:100%}
 .punkte i{aspect-ratio:1;border-radius:50%;background:var(--rot)}.punkte i:nth-child(10n+6){margin-left:6px;margin-right:-6px}.punkte i:nth-child(10n+7),.punkte i:nth-child(10n+8),.punkte i:nth-child(10n+9),.punkte i:nth-child(10n){position:relative;left:6px}
 .punkte .leer{background:none;border:3px solid var(--linie)}.punkte .b{background:#1f93a3}.punkte .x{background:#fff;border:3px solid var(--rot);background-image:linear-gradient(45deg,#fff0 44%,var(--rot) 45% 55%,#fff0 56%)}
-[data-thema=fussball] .punkte i:not(.leer){background:url(bild/ball.webp) center/contain no-repeat}[data-thema=fussball] .punkte .b{outline:4px solid #ffd42e;outline-offset:-1px}[data-thema=fussball] .punkte .x{border:0;opacity:.45;background:linear-gradient(45deg,#d8442f00 44%,#d8442f 45% 55%,#d8442f00 56%),url(bild/ball.webp) center/contain no-repeat!important}
+[data-thema=fussball] .punkte i:not(.leer){background:url(bild/wort/26bd.webp) center/contain no-repeat}[data-thema=fussball] .punkte .b{outline:4px solid #ffd42e;outline-offset:-1px}[data-thema=fussball] .punkte .x{border:0;opacity:.45;background:linear-gradient(45deg,#d8442f00 44%,#d8442f 45% 55%,#d8442f00 56%),url(bild/wort/26bd.webp) center/contain no-repeat!important}
 .zhaus{width:220px}.zhaus .dach{background:var(--rot);color:#fff;clip-path:polygon(50% 0,100% 100%,0 100%);padding:40px 0 6px;font:400 36px/1 "Permanent Marker",Grandstander,Andika,sans-serif}
 .zhaus div:last-child{display:grid;grid-template-columns:1fr 1fr;background:#f3d7b3;padding:12px;gap:12px;font-size:34px;font-weight:700;align-items:center}
 .strahl{width:min(460px,96%);padding:0 10px}.strahl div{position:relative;height:30px;border-bottom:5px solid var(--ink);margin-bottom:4px}.strahl i{position:absolute;bottom:-3px;width:20px;height:20px;border-radius:50%;background:var(--rot);margin-left:-10px}.strahl u{position:absolute;left:50%;bottom:-10px;width:3px;height:16px;background:var(--ink)}.strahl p{display:flex;justify-content:space-between;font-size:18px}
@@ -210,3 +210,24 @@ h1,.karte h2,.kinder b{font-style:normal;transform:skewX(-7deg);transform-origin
 
 .namen h2{padding-right:44px}.namen{max-width:560px;margin:0 auto 18px}.start .namen{position:relative;z-index:2;margin-top:-40px}.start .namen+.kinder{margin-top:0}
 .fassung{font-size:13px;color:var(--leise);margin:4px 0 0}.start .fassung{text-align:center}
+
+/* Aufgaben im Tuschelook */
+.pic .wort{display:block;width:clamp(130px,24vw,190px);height:auto}.opts.bild button{padding:8px 14px}.opts.bild .wort{display:block;width:clamp(72px,17vw,104px);height:auto}
+.feld,.rech .z button{border:2.5px solid var(--ink);border-radius:var(--rundk);background:#fffdf8}.feld.an,.rech .z button.an{border-color:var(--violett);background:#efe2fa;box-shadow:0 0 0 2px var(--violett)}
+.worte button,[data-thema] .worte button{background:#fffaf2;border:2.5px solid var(--ink);border-radius:var(--rundk)}.worte button.an{background:var(--sonne)}.ablage{border:2.5px dashed var(--ink);border-radius:var(--rundk);background:#fff6e2}
+.story{border:2.5px solid var(--ink);border-radius:var(--rund);background:#fdf1dc}.tipp{border:2px solid var(--ink);border-radius:var(--rundk);background:#ffeeb8}.rück{border:2px solid var(--ink);border-radius:var(--rundk)}
+input,textarea,select{border:2.5px solid var(--ink);border-radius:var(--rundk);background:#fffdf8;color:var(--ink)}
+.nacht{border-width:2.5px}[data-thema=fussball] .nacht{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 180' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23fffaf2' stroke-width='4' opacity='.85'%3E%3Cpath d='M300 -5Q303 90 299 185'/%3E%3Cellipse cx='300' cy='90' rx='58' ry='52'/%3E%3Cpath d='M-5 42Q50 44 62 43 64 90 61 138 40 136-5 138M605 42Q560 44 538 43 536 90 539 138 560 136 605 138'/%3E%3C/g%3E%3Cg fill='none' stroke='%232d1236' stroke-width='2' opacity='.35'%3E%3Cpath d='M96 150l4-12 4 12M196 32l4-12 4 12M420 160l4-12 4 12M486 30l4-12 4 12'/%3E%3C/g%3E%3C/svg%3E") center/100% 100%,#a3c088}
+[data-thema=kuschel] .nacht{background:#fdf1dc}.nacht svg{position:absolute;inset:0;width:100%;height:100%}[data-thema=kuschel] .nacht span{top:50%;background:none;border:0;padding:0;font-size:1.15em}
+.punkte i{background:#f5bd2b;border:2.5px solid var(--ink)}.punkte .leer{border:2.5px dashed #9b8791;background:none}.punkte .b{background:#a36fd0}.punkte .x{border:2.5px solid var(--rot)}
+[data-thema=fussball] .punkte i:not(.leer){background:url(bild/wort/26bd.webp) center/112% no-repeat;border:0}[data-thema=fussball] .punkte .x{background:linear-gradient(45deg,#d8442f00 44%,#d8442f 45% 55%,#d8442f00 56%),url(bild/wort/26bd.webp) center/112% no-repeat!important}
+.zhaus{width:240px}.zhaus .dach{clip-path:none;padding:46px 0 6px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 100' preserveAspectRatio='none'%3E%3Cpath d='M176 40L176 12 200 11 200 62Z' fill='%23b4566d' stroke='%232d1236' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M4 97Q62 50 119 5 178 51 236 97Q120 94 4 97Z' fill='%23b4566d' stroke='%232d1236' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M30 86Q70 54 108 26' stroke='%23fff' stroke-width='4' fill='none' opacity='.35'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.zhaus div:last-child{background:#fdf1dc;border:3px solid var(--ink);border-top:0;margin:-3px 14px 0;border-radius:0 0 6px 8px}
+.sterne i{color:#fffaf2}.sterne svg,.pokale svg{overflow:visible}.sterne svg path,.pokale svg path{stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}.sterne .da{color:#f5bd2b}
+.strahl i{border:2.5px solid var(--ink)}
+/* Verwaltung */
+.eltern{background:var(--papier) 0 0/512px}.eltern .tabs button,.schrank button,.eltern .ber button,.zeile-e button{background:#fffaf2;border:2.5px solid var(--ink);border-radius:var(--rundk)}.eltern .tabs [aria-pressed=true],.schrank [aria-pressed=true],.eltern .ber [aria-pressed=true]{background:var(--violett);color:#fff}
+.eltern .anteil{border:2px solid var(--ink);border-radius:4px;height:16px;background:#fffaf2;overflow:hidden}
+.mitbild{display:flex;align-items:center;gap:12px}.mitbild img{width:76px;flex:none;border-radius:99px}
+.eltern h2{padding-bottom:9px;background:var(--pinsel) left bottom/150px 9px no-repeat}
+.zhaus .dach{font:700 36px/1 Andika,sans-serif}

@@ -251,16 +251,18 @@ function taste(z) {
 const pad = () => `<div class="pad">${['1', '2', '3', '4', '5', '<', '6', '7', '8', '9', '0', 'ok'].map(z => z === 'ok' ? `<button class="haupt" data-a="ok" ${voll() ? '' : 'disabled'}>OK</button>` : `<button data-a="z" data-v="${z}" ${z === '<' ? 'aria-label="Löschen"' : ''}>${z === '<' ? '⌫' : z}</button>`).join('')}</div>`;
 const okKnopf = () => `<button class="haupt" data-a="ok" ${voll() ? '' : 'disabled'}>Prüfen</button>`;
 function punkte(a, b = 0, feld = 0) { const n = b > 0 ? a + b : a; return `<div class="punkte">${Array.from({ length: Math.max(n, feld) }, (_, i) => `<i class="${i >= n ? 'leer' : b > 0 && i >= a ? 'b' : b < 0 && i >= a + b ? 'x' : ''}"></i>`).join('')}</div>`; }
+// Kleine Aufgabenbilder: Der Inhalt nennt sie als Zeichen, gezeigt wird die Tuschezeichnung dazu.
+const gemalt = (t, alt = '') => t.replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]\uFE0F?/gu, z => `<img class="wort" src="bild/wort/${z.codePointAt(0).toString(16)}.webp" alt="${alt}" draggable="false">`);
 function körper() {
   const s = akt.st, f = akt.fertig, e = akt.ein; let h = '';
   if (s.story) h += `<div class="story">${s.titel ? `<b>${s.titel}</b>` : ''}${s.story}</div>`;
   h += `<p class="frage">${s.fire ? THEMA[th(it().kid)].fire : s.q}</p>`;
-  if (s.pic) h += `<div class="pic">${s.pic}</div>`;
+  if (s.pic) h += `<div class="pic">${gemalt(s.pic)}</div>`;
   if (s.punkte) h += punkte(s.punkte, 0, s.punkte > 10 ? 20 : 10);
   if (s.big && !(s.t === 'num' && s.big.endsWith('='))) h += `<div class="gross ${s.big.length > 16 ? 'satz' : ''}">${s.big}</div>`;
   if (s.t === 'pick') {
     const kl = i => akt.weg.includes(i) ? 'weg' : f && i === s.a ? 'ja' : '';
-    h += `<div class="${s.fire ? 'nacht' : 'opts' + (s.lang ? ' lang' : '') + (s.bild ? ' bild' : '')}">${s.opts.map((o, i) => `<button data-a="wahl" data-v="${i}" class="${kl(i)}" ${akt.weg.includes(i) || f ? 'disabled' : ''}>${s.fire ? knopf(th(it().kid), i) + `<span>${esc(o)}</span>` : esc(o)}</button>`).join('')}</div>`;
+    h += `<div class="${s.fire ? 'nacht' : 'opts' + (s.lang ? ' lang' : '') + (s.bild ? ' bild' : '')}">${s.opts.map((o, i) => `<button data-a="wahl" data-v="${i}" class="${kl(i)}" ${akt.weg.includes(i) || f ? 'disabled' : ''}>${s.fire ? knopf(th(it().kid), i) + `<span>${esc(o)}</span>` : s.bild ? gemalt(o, `Bild ${i + 1}`) : esc(o)}</button>`).join('')}</div>`;
   }
   const feld = i => { const x = s.f[i]; return `${x.vor || ''}<button class="feld ${akt.an === i && !f ? 'an' : ''} ${akt.falsch.includes(i) ? 'nein' : ''}" data-a="feld" data-v="${i}" aria-label="Antwortfeld">${e[i] || '&nbsp;'}</button>${x.nach || ''}`; };
   if (s.t === 'num') {
@@ -340,7 +342,7 @@ ${st1 ? `<p>Du hast jetzt <b>${pt(g, 1)}</b></p>${reihe(g)}` : leiste(e.kids[0])
 <h2>${st1 ? 'Sterne' : 'Aktueller Stand'}</h2><form class="form reihe" id="pstand"><label>Stand jetzt<input id="p_stand" inputmode="numeric" value="${guthaben(id)}"></label><button class="haupt" ${frei ? '' : 'disabled'}>Stand setzen</button></form><p id="p_info" role="status" style="margin-top:10px;font-weight:700">${esc(sicht.info || '')}</p>
 <h2>${st1 ? 'Sterne' : 'Punkte'} dazugeben</h2><div class="schrank">${st1 ? '' : [1, 2, 3].map(n => `<button data-a="buche" data-v="${ein['n' + n]}|Note ${n}" ${frei ? '' : 'disabled'}>Note ${n} (+${ein['n' + n]})</button>`).join('')}${[1, 2, 3, 4].map(n => `<button data-a="buche" data-v="${n}|${st1 ? 'Extra-Stern' : 'Zettel'}" ${frei ? '' : 'disabled'}>${st1 ? 'Extra' : 'Zettel'} +${n}</button>`).join('')}</div>
 <form class="form" id="pneu" style="max-width:520px;margin-top:14px"><div class="zwei"><label>Anzahl<input id="p_n" inputmode="text" placeholder="zum Beispiel 5 oder -5"></label><label>Wofür?<input id="p_w" maxlength="40"></label></div><button class="haupt" ${frei ? '' : 'disabled'}>Eintragen</button></form>
-<h2>Belohnungen</h2>${bel.length ? [...bel].sort((a, b) => a.p - b.p).map(b => `<div class="zeile-e"><span>${esc(b.b || '')} <b>${esc(b.t)}</b>, ${pt(b.p, st1)}</span><button data-a="loese" data-v="${esc(b.t)}" ${frei && guthaben(id) >= b.p ? '' : 'disabled'}>${sicht.sicher === b.t ? `Wirklich ${b.p} abziehen?` : 'Einlösen'}</button></div>`).join('') : '<p>Noch keine Belohnungen.</p>'}
+<h2>Belohnungen</h2>${bel.length ? [...bel].sort((a, b) => a.p - b.p).map(b => `<div class="zeile-e"><span class="mitbild">${b.bild ? `<img src="bild/lohn/${b.bild}.webp" alt="">` : ''}<span><b>${esc(b.t)}</b>, ${pt(b.p, st1)}</span></span><button data-a="loese" data-v="${esc(b.t)}" ${frei && guthaben(id) >= b.p ? '' : 'disabled'}>${sicht.sicher === b.t ? `Wirklich ${b.p} abziehen?` : 'Einlösen'}</button></div>`).join('') : '<p>Noch keine Belohnungen.</p>'}
 <h2>Buchungen</h2>${vonKonto(id).slice(-10).reverse().map(gemeldet).map(m => `<div class="zeile-e"><span>${m.d.split('-').reverse().join('.')} Im Chat gemeldet: <b>${m.s != null ? `Stand ${m.s}` : `${m.n > 0 ? '+' : ''}${m.n}`}</b></span></div>`).join('')}${c.buch.length ? c.buch.slice(0, 30).map(b => `<div class="zeile-e"><span>${b.d.split('-').reverse().join('.')} ${esc(b.w)}: <b>${b.n > 0 ? '+' : ''}${b.n}</b></span><button data-a="storno" data-v="${esc(b.i)}" ${gesamtstand(id) && gebucht(b) <= zeit(gesamtstand(id)) ? 'disabled' : ''}>Rückgängig</button></div>`).join('') : '<p>Noch keine. Punkte aus der App kommen von selbst dazu.</p>'}
 <p style="margin-top:24px">Belohnungen, Punktwerte, Aufgaben je Woche und Bilder ändert Claude für dich im Chat.</p></div></div>`;
   },

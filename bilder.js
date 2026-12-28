@@ -1,9 +1,11 @@
-// Logo, Symbol und neutrale Bilder. Figuren und Startbild kommen aus der Einrichtung und liegen hinter der Anmeldung.
+// Logo, Symbol und neutrale Bilder. Figuren, Startbild und Belohnungen nennt vorgaben.js.
 (function (root) {
 'use strict';
 const bild = (n, cls = '', extra = 'alt="" aria-hidden="true"') => `<img class="${cls}" src="bild/${n}.webp" ${extra} draggable="false">`;
 const THEMA = { kuschel: { fire: 'Tippe das richtige Ergebnis an!' }, fussball: { fire: 'Schieß auf den richtigen Ball!' } };
-const knopf = () => bild('ball');
+// Bens Bälle, für die vierte Klasse Farbkleckse mit Pinselrand
+const FLECK = ['M52 8C70 2 88 14 92 30 101 44 99 63 88 74 82 91 62 98 47 92 29 97 11 85 9 68-1 54 4 34 15 25 21 11 38 6 52 8Z', 'M44 7C61 1 80 7 87 23 100 33 100 53 92 66 90 84 72 95 56 92 41 100 21 93 13 78 0 68 1 46 11 34 14 18 29 8 44 7Z'];
+const knopf = (t, i) => t === 'fussball' ? bild('wort/26bd') : `<svg viewBox="-4 -4 108 108" aria-hidden="true"><path d="${FLECK[i % 2]}" fill="${['#f5bd2b', '#c9a5e6', '#eda9b6', '#f5bd2b'][i % 4]}" stroke="#2d1236" stroke-width="4" stroke-linejoin="round"/><path d="M22 40Q26 24 42 18M20 52L21 47" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/></svg>`;
 const ziel = () => '<svg viewBox="0 0 40 38" aria-hidden="true"><path d="M20 3 L25 14 L37 15 L28 23 L31 35 L20 28 L9 35 L12 23 L3 15 L15 14Z" fill="#f5b51b" stroke="#2d1236" stroke-width="2.5" stroke-linejoin="round"/></svg>';
 
 /* ---------- Startseite: Schulhaus, je nach Jahreszeit und Anlass ---------- */
