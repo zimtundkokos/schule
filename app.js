@@ -1,6 +1,6 @@
 // Ablauf, Speichern und Anpassung des Niveaus.
 {
-const { gen, B, PLAN } = Inhalt, { THEMA, ANLASS, anlass, knopf } = Bilder;
+const { gen, B, PLAN, HSU } = Inhalt, { THEMA, ANLASS, anlass, knopf } = Bilder;
 const KIDS = KINDER.map(k => k.id), NAME = Object.fromEntries(KINDER.map(k => [k.id, k.name])), GROSSE = KIDS.filter(k => PLAN[k].klasse === 4), klein = k => PLAN[k].klasse === 1;
 const app = document.getElementById('app');
 let ICH = KIDS; const fremd = {}, fremdName = {}; // ICH: Profile, die dieser Zugang öffnen darf. fremd: Punkte der anderen Kinder, nur Summe, Zeitpunkte und Name.
@@ -9,6 +9,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('bh_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('bh_' + k, JSON.stringify(v)); } catch {} } };
 const tag = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const vorTagen = n => { const d = new Date(); d.setDate(d.getDate() - n); return tag(d); };
+const spaeter = (t, n) => { const [j, m, d] = t.split('-').map(Number); return tag(new Date(j, m - 1, d + n)); };
 const th = k => PLAN[k].thema;
 const kopie = o => JSON.parse(JSON.stringify(o));
 const IK = { stern: '<path fill="currentColor" stroke="none" d="M12 1.500 L15.200 8.200 L22.500 9.100 L17.100 14.100 L18.500 21.400 L12 17.800 L5.500 21.400 L6.900 14.100 L1.500 9.100 L8.800 8.200Z"/>', pokal: '<path fill="currentColor" stroke="none" d="M6 2 H18 V9 Q18 15 13.500 15.500 V19 H17 V22 H7 V19 H10.500 V15.500 Q6 15 6 9Z"/><path stroke-width="2" d="M6 4 H2.500 Q2.500 10 6.500 10.500 M18 4 H21.500 Q21.500 10 17.500 10.500"/>', haken: '<circle cx="12" cy="12" r="11" style="fill:#2fa52f;stroke:none"/><path style="stroke:#fff;stroke-width:3" d="M7 12.500 L10.500 16 L17 8.500"/>', zu: '<path d="M6 6 L18 18 M18 6 L6 18"/>', rück: '<path d="M15 5 L8 12 L15 19"/>', ohr: '<path d="M4 9 H8 L13 5 V19 L8 15 H4Z M16.500 9 Q19 12 16.500 15 M19 6 Q24 12 19 18"/>', stumm: '<path d="M4 9 H8 L13 5 V19 L8 15 H4Z M17 9 L22 15 M22 9 L17 15"/>' };
@@ -33,11 +34,24 @@ function anwenden(st, k, e) {
       else if (d.length === 4 && d.filter(x => x[0] === 0 || x[3]).length > 2 && b.l > 1) { b.l--; b.c = 0; }
     }
     st.s[e.s] = b;
+    if (e.f && !e.w) fehler(st, e);
   }
+  else if (e.t === 'fweg') st.f = (st.f || []).filter(x => x.i !== e.f);
   else if (e.t === 'p') { st.p = (st.p || 0) + e.n; const d = st.d[e.d] = { ...(st.d[e.d] || {}) }; d.p = (d.p || 0) + e.n; if (e.s) d.g = [...(d.g || []), e.s]; st.log = [{ d: e.d, n: e.n, w: e.w }, ...(st.log || [])].slice(0, 12); if (e.z) st.zp = [...(st.zp || []), `${e.z}:${e.n}`]; }
   else if (e.t === 'm' || e.t === 'r' || e.t === 't' || e.t === 'u') { const d = st.d[e.d] = { ...(st.d[e.d] || {}) }; d[e.t] = (d[e.t] || 0) + 1; }
   else if (e.t === 'set') st[e.f] = e.v;
   else if (e.t === 'ber') { const b = kopie(bereich(st, k, e.s)); if ('l' in e) { b.l = e.l; b.c = 0; } if ('f' in e) b.f = e.f; st.s[e.s] = b; }
+}
+// Fehlertraining: Eine falsch gelöste Frage kommt nach 3 Tagen wieder und, wenn sie dann allein gelingt, noch einmal nach 14 Tagen. Danach sitzt sie.
+// Jeder Eintrag: i Kennung der Frage, s Bereich, l Stufe, k Nummer, r Startwert, d fällig ab, z wie oft sie schon allein gelang.
+function fehler(st, e) {
+  const alt = (st.f || []).find(x => x.i === e.f.i), rest = (st.f || []).filter(x => x !== alt);
+  if (e.o === 0) st.f = [...rest, { i: e.f.i, s: e.s, l: e.l, k: e.f.k, r: e.f.r, d: spaeter(e.d, 3), z: 0 }].slice(-150);
+  else if (alt && e.d >= alt.d) {
+    if (e.o === 1) st.f = [...rest, { ...alt, d: spaeter(e.d, 3) }];
+    else if (alt.z) { st.f = rest; st.fg = (st.fg || 0) + 1; }
+    else st.f = [...rest, { ...alt, z: 1, d: spaeter(e.d, 14) }];
+  }
 }
 const basis = {}, offen = {}, bereit = {}, läuft = {};
 for (const k of KIDS) { basis[k] = { ...neu(k), ...LS.get('st_' + k, {}) }; offen[k] = LS.get('of_' + k, []); }
@@ -176,24 +190,38 @@ function aufgabe(k, s, extra = 0) {
   return { kid: k, s, l: b.l, k: gesamt + extra + PLAN[k].versatz + Object.keys(B).indexOf(s) * 7, seed: Math.floor(Math.random() * 1e9) };
 }
 const FACH = { b: 'Buchstaben', l: 'Lesen', m: 'Mathe', d: 'Deutsch', h: 'HSU' };
-function wähle(k, n, nur) {
-  const ids = Object.keys(PLAN[k].s), out = [], zahl = {}, max = Math.max(2, Math.ceil(n / ids.filter(s => B[s].f === nur).length)), warm = nur ? ids.filter(s => B[s].f === nur).sort((a, b) => gewicht(k, b) - gewicht(k, a))[0] : 'kopf';
+const kennung = a => { const t = gen(a)[0], x = [a.s, t.story, t.q, t.big, t.pic, t.w, t.s, t.t === 'pick' ? t.opts[t.a] : t.a, t.f?.map(f => f.a), t.haus].join('|'); let h = 5381; for (const c of x) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+// Fällige Fragen aus dem Fehlertraining. Sind im Inhalt neue Fragen dazugekommen, hat sich die Nummer verschoben, dann hilft die Kennung beim Wiederfinden.
+function fällig(k, nur, ber, n) {
+  const out = [];
+  for (const x of (stand(k).f || []).filter(x => x.d <= tag() && (!nur || B[x.s]?.f === nur) && (!ber || x.s === ber)).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0)) {
+    if (out.length >= n) break;
+    const a = { kid: k, s: x.s, l: x.l, k: x.k, seed: x.r, f: 1 };
+    try { if (PLAN[k].s[x.s] && kennung(a) !== x.i) { a.k = Array.from({ length: 200 }, (_, i) => i).find(i => kennung({ ...a, k: i }) === x.i); } } catch { a.k = undefined; }
+    if (PLAN[k].s[x.s] && a.k !== undefined) out.push(a); else ereignis(k, { t: 'fweg', f: x.i });
+  }
+  return out;
+}
+function wähle(k, n, nur, ber) {
+  const ids = Object.keys(PLAN[k].s).filter(s => !ber || s === ber), out = [], zahl = {}, max = Math.max(2, Math.ceil(n / ids.filter(s => B[s].f === nur).length)), warm = nur ? ids.filter(s => B[s].f === nur).sort((a, b) => gewicht(k, b) - gewicht(k, a))[0] : 'kopf';
   const nimm = s => { out.push(aufgabe(k, s, zahl[s] || 0)); zahl[s] = (zahl[s] || 0) + 1; };
   nimm(warm);
   while (out.length < n) {
-    const fach = nur ? nur : PLAN[k].s.hsu && out.length === n - 1 - (n % 2 ? 0 : 1) ? 'h' : out.length % 2 ? 'd' : 'm';
+    const fach = nur ? nur : ids.some(s => B[s].f === 'h') && out.length === n - 1 - (n % 2 ? 0 : 1) ? 'h' : out.length % 2 ? 'd' : 'm';
     const schreib = out.filter(a => PLAN[k].immer?.includes(a.s)).length, muss = fach === 'd' && PLAN[k].immer && schreib < (n > 5 ? 3 : 1);
     const pool = ids.filter(s => B[s].f === fach && (!muss || PLAN[k].immer.includes(s)) && s !== out.at(-1).s && (zahl[s] || 0) < (['lesen', 'sach'].includes(s) ? 1 : max)).map(s => [s, gewicht(k, s) * (zahl[s] ? .35 : 1)]);
     let r = Math.random() * pool.reduce((a, x) => a + x[1], 0); nimm((pool.find(x => (r -= x[1]) <= 0) || pool.at(-1) || [warm])[0]);
   }
+  // Bis zu ein Drittel der Runde sind Fragen, die früher einmal falsch waren.
+  const alt = fällig(k, nur, ber, Math.round(n / 3)); alt.forEach((a, i) => { out[1 + i * Math.floor((n - 1) / alt.length)] = a; });
   return out;
 }
 let mis = null;
 function starte(m) { mis = { i: 0, extra: 0, out: [], d: tag(), ...m }; merken(); lade(); geh({ n: 'spiel' }); }
 // Angefangene Runden bleiben liegen, bis sie fertig sind, je Kind und Bereich eine. Vorher zählt nichts als erledigt.
-const platz = (k, f) => `lauf_${k}_${f || 'punkte'}`, merken = () => { LS.set('mission', mis); if (mis) LS.set(platz(mis.kids[0], mis.fach), mis); };
+const platz = (k, f) => `lauf_${k}_${f || 'punkte'}`, merken = () => { LS.set('mission', mis); if (mis) LS.set(platz(mis.kids[0], mis.ber || mis.fach), mis); };
 const liegt = (k, f) => { const m = LS.get(platz(k, f), null); try { return m && m.i < m.items.length && m.items.every(a => PLAN[k].s[a.s] && gen(a).length) ? m : null; } catch { return null; } };
-function beginne(k, f) { const m = liegt(k, f); if (m) { mis = m; merken(); lade(); geh({ n: 'spiel' }); } else starte({ kids: [k], ...(f ? { fach: f } : {}), items: wähle(k, !f ? ein.fragen : klein(k) ? PLAN[k].n : 10, f) }); }
+function beginne(k, f, ber) { const m = liegt(k, ber || f); if (m) { mis = m; merken(); lade(); geh({ n: 'spiel' }); } else starte({ kids: [k], ...(f ? { fach: f } : {}), ...(ber ? { ber } : {}), items: wähle(k, !f ? ein.fragen : ber ? 8 : klein(k) ? PLAN[k].n : 10, f, ber) }); }
 
 /* ---------- Vorlesen und Töne ---------- */
 const ton = k => LS.get('ton_' + k, klein(k));
@@ -255,7 +283,7 @@ function weiter() {
   still();
   if (akt.j < akt.schritte.length - 1) { akt.j++; schritt(); zeichne(); vorlesen(); return; }
   const a = it(), o = akt.schlecht;
-  if (!a.w) ereignis(a.kid, { t: 'a', s: a.s, o, l: a.l }); else if (o) ereignis(a.kid, { t: 'a', s: a.s, o: 1, l: a.l, w: 1 });
+  if (!a.w) ereignis(a.kid, { t: 'a', s: a.s, o, l: a.l, f: { i: kennung(a), k: a.k, r: a.seed } }); else if (o) ereignis(a.kid, { t: 'a', s: a.s, o: 1, l: a.l, w: 1 });
   if (o) mis.out.push(a.w ? 1 : o);
   // Dieselbe Frage kommt so lange wieder, bis das Kind sie selbst richtig löst. Ab der zweiten Wiederholung steht die Hilfe gleich da.
   else { mis.extra++; mis.items.push({ ...a, w: (a.w || 0) + 1 }); }
@@ -263,7 +291,7 @@ function weiter() {
   if (mis.i >= mis.items.length) {
     let plus = 0;
     const k = mis.kids[0];
-    LS.set(platz(k, mis.fach), null);
+    LS.set(platz(k, mis.ber || mis.fach), null);
     if (mis.fach) { ereignis(k, { t: 'u' }); if (sterne(k)) plus = gutschreiben(k, 1, FACH[mis.fach]); }
     else if (geschafft(k) < ziel()) { plus = gutschreiben(k, ein.weg, `Aufgabe ${geschafft(k) + 1}`); ereignis(k, { t: 'm' }); }
     const e = { n: 'ziel', kids: [k], fach: mis.fach, plus, gut: mis.out.filter(x => x === 2).length, drang: mis.out.filter(x => x === 1).length };
@@ -364,9 +392,17 @@ ${st1 ? `<div class="karte"><h2>Was möchtest du üben?</h2>${fächer}<p>Jede Ru
 <div class="karte konto"><h2>Deine Sterne</h2><p><b class="zahl">${g.toLocaleString('de-DE')}</b> ${wort(g, 1)}</p>${reihe(g)}<button class="neben" data-a="konto" data-v="${kid}">Alle Sterne ansehen</button></div>` : `<div class="karte"><h2>Punkte sammeln</h2><div class="etappen" role="img" aria-label="${m} von ${et} geschafft">${Array.from({ length: et }, (_, i) => `<i class="${i < m ? 'da' : i === m ? 'jetzt' : ''}">${i < m ? ik('stern') : i + 1}</i>`).join('')}</div><p>${m >= et ? 'Für diese Woche ist alles geschafft. Am Montag geht es weiter.' : `${m ? `Diese Woche hast du ${m} von ${et} geschafft.` : `Diese Woche warten ${et} Aufgaben auf dich.`} Jede dauert etwa 8 bis 10 Minuten und bringt ${pt(ein.weg)}, sobald jede Frage stimmt.${alt ? ` Du bist mittendrin, noch ${zahlwort(alt.items.length - alt.i, 'Frage', 'Fragen')}.` : ''}`}</p>${m >= et ? '' : `<button class="haupt" data-a="mission">${alt ? 'Weitergehen' : 'Losgehen'}</button>`}</div>
 <div class="karte"><h2>Schulübungen</h2><p>Üben für gute Noten, so oft du magst. Hier gibt es keine Punkte.</p>${fächer}</div>${trainingFeld(k)}`}</div></div></div>`;
   },
+  hsu() {
+    const k = sicht.k;
+    return `<div class="seite"><div class="kopf"><button class="rund" data-a="kind" data-v="${k}" aria-label="Zurück">${ik('rück')}</button><h1>HSU</h1></div><div class="hsu">${Object.entries(HSU).map(([id, h]) => `<div class="karte"><h2>${h.n}</h2><div><button class="neben" data-a="wissen" data-v="${id}">Grundwissen lesen</button><button class="haupt" data-a="hsub" data-v="${id}">${liegt(k, id) ? 'Weiterüben' : 'Üben'}</button></div></div>`).join('')}</div><p class="gemischt"><button class="neben" data-a="hsub" data-v="">${liegt(k, 'h') ? 'Gemischt weiterüben' : 'Alles gemischt üben'}</button></p></div>`;
+  },
+  wissen() {
+    const h = HSU[sicht.id];
+    return `<div class="seite"><div class="kopf"><button class="rund" data-a="fach" data-v="h" aria-label="Zurück">${ik('rück')}</button><h1>${h.n}</h1><button class="rund" data-a="wlies" aria-label="Vorlesen">${ik('ohr')}</button></div><p id="tonhinweis"></p><div class="hsu">${h.w.map(([t, x]) => `<div class="karte"><h2>${t}</h2><p>${x}</p></div>`).join('')}</div><p class="gemischt"><button class="haupt" data-a="hsub" data-v="${sicht.id}">Jetzt üben</button></p></div>`;
+  },
   spiel() {
     const a = it();
-    return `<div class="spiel"><div class="oben"><button class="rund" data-a="pause" aria-label="Pause machen">${ik('zu')}</button><div class="pfad" role="img" aria-label="Aufgabe ${mis.i + 1} von ${mis.items.length}">${mis.items.map((_, i) => `<i class="${i < mis.i ? 'war' : ''}">${i === mis.i ? figur(a.kid) : ''}</i>`).join('')}${Bilder.ziel(th(a.kid))}</div><button class="rund" data-a="lies" aria-label="Vorlesen">${ik('ohr')}</button></div>${leiste(a.kid)}<div class="blatt">${mis.kids.length > 1 ? `<span class="wer">${esc(name(a.kid))} ist dran</span>` : ''}${a.w ? '<span class="wer">Noch einmal, jetzt klappt es!</span>' : ''}<p id="tonhinweis" class="frage" style="font-size:15px"></p>${körper()}</div></div>`;
+    return `<div class="spiel"><div class="oben"><button class="rund" data-a="pause" aria-label="Pause machen">${ik('zu')}</button><div class="pfad" role="img" aria-label="Aufgabe ${mis.i + 1} von ${mis.items.length}">${mis.items.map((_, i) => `<i class="${i < mis.i ? 'war' : ''}">${i === mis.i ? figur(a.kid) : ''}</i>`).join('')}${Bilder.ziel(th(a.kid))}</div><button class="rund" data-a="lies" aria-label="Vorlesen">${ik('ohr')}</button></div>${leiste(a.kid)}<div class="blatt">${mis.kids.length > 1 ? `<span class="wer">${esc(name(a.kid))} ist dran</span>` : ''}${a.w ? '<span class="wer">Noch einmal, jetzt klappt es!</span>' : a.f ? '<span class="wer">Die hatten wir schon einmal</span>' : ''}<p id="tonhinweis" class="frage" style="font-size:15px"></p>${körper()}</div></div>`;
   },
   ziel() {
     const e = sicht, kid = PLAN[e.kids[0]].konto, g = guthaben(kid), st1 = sterne(e.kids[0]);
@@ -415,6 +451,7 @@ ${st1 ? `<p>Du hast jetzt <b>${pt(g, 1)}</b></p>${reihe(g)}` : leiste(e.kids[0])
 ${!klein(k) && wochen() ? `<p style="margin-top:10px"><b>Noch ${wochen()} Wochen bis zum Probeunterricht (1. bis 3. Juni 2027).</b> Geprüft werden Deutsch und Mathematik. Den Kindern zeigt die App diese Frist nicht.</p>` : ''}
 <div class="form" style="max-width:340px;margin-top:16px"><label>Name in der App<input id="e_name" value="${esc(st.name)}" maxlength="20"></label></div>
 ${Object.keys(FACH).map(f => [f, ids.filter(s => B[s].f === f)]).filter(x => x[1].length).map(([f, l]) => `<h2>${FACH[f]}</h2>${l.map(zeile).join('')}`).join('')}
+<h2>Fehlertraining</h2><p>${st.f?.length ? `${zahlwort(st.f.length, 'falsch gelöste Frage kommt', 'falsch gelöste Fragen kommen')} noch einmal dran.` : 'Zurzeit ist keine falsch gelöste Frage offen.'}${st.fg ? ` ${zahlwort(st.fg, 'frühere Fehlerfrage sitzt', 'frühere Fehlerfragen sitzen')} inzwischen.` : ''} Jede kommt nach drei Tagen wieder und noch einmal nach zwei Wochen, bis sie ohne Hilfe klappt.</p>
 ${le?.length ? `<details><summary>Frühere Einträge im Lesetagebuch (${le.length})</summary>${le.map(x => `<div class="eintrag"><b>${esc(x.d.split('-').reverse().join('.'))}: ${esc(x.buch)}</b>, Seite ${esc(x.von)} bis ${esc(x.bis)}\n${esc(x.text)}</div>`).join('')}</details>` : ''}
 <h2>Lernstand für ChatGPT</h2><p>Kopiere diesen Text in ChatGPT, damit die täglichen Tests zum Üben in der App passen.</p><textarea id="bericht" readonly>${esc(bericht(k))}</textarea><p style="margin-top:10px"><button class="haupt" data-a="kopiere">Text kopieren</button> <span id="kopiert" role="status"></span></p>
 <h2>Töne</h2><button class="neben" data-a="leise">${LS.get('leise', false) ? 'Klänge einschalten' : 'Klänge ausschalten'}</button>${window.abmelden ? ' <button class="neben" data-a="abmelden">Auf diesem Gerät abmelden</button>' : ''}</div></div>`;
@@ -433,7 +470,7 @@ let sicht = { n: 'start' };
 function zeichne() {
   const f = document.activeElement, id = f?.id, p = id === 'blitz' ? f.selectionStart : null;
   app.innerHTML = V[sicht.n]();
-  const kid = sicht.n === 'spiel' ? it().kid : sicht.n === 'ziel' ? sicht.kids[0] : ['kind', 'konto'].includes(sicht.n) ? sicht.k : null;
+  const kid = sicht.n === 'spiel' ? it().kid : sicht.n === 'ziel' ? sicht.kids[0] : ['kind', 'konto', 'hsu', 'wissen'].includes(sicht.n) ? sicht.k : null;
   document.documentElement.dataset.thema = kid ? th(kid) : ['eltern', 'punkte', 'zugang'].includes(sicht.n) ? 'eltern' : 'schule';
   if (id === 'blitz') { const el = document.getElementById('blitz'); if (el) { el.focus(); el.setSelectionRange(p, p); } }
 }
@@ -456,7 +493,8 @@ const TU = {
     } catch { sag('Das hat gerade nicht geklappt. Bitte prüfe die Internetverbindung und versuch es noch einmal.'); }
   },
   ton() { LS.set('ton_' + sicht.k, !ton(sicht.k)); zeichne(); }, leise() { LS.set('leise', !LS.get('leise', false)); zeichne(); },
-  mission() { if (geschafft(sicht.k) < ziel()) beginne(sicht.k); }, fach(v) { beginne(sicht.k, v); },
+  mission() { if (geschafft(sicht.k) < ziel()) beginne(sicht.k); }, fach(v) { if (v === 'h') geh({ n: 'hsu', k: sicht.k }); else beginne(sicht.k, v); },
+  hsub(v) { beginne(sicht.k, 'h', v || undefined); }, wissen(v) { geh({ n: 'wissen', k: sicht.k, id: v }); }, wlies() { sprich(HSU[sicht.id].w.map(x => x.join('. ')).join(' ')); },
   pause() { geh({ n: 'kind', k: mis.kids[0] }); },
   lies() { sprich(text(akt.st)); }, hilfe() { akt.hilfe = true; if (akt.st.t === 'blitz') akt.phase = 'bereit'; zeichne(); if (ton(it().kid)) sprich(akt.st.hint); },
   wahl(v) { prüfe(+v); }, ok() { if (voll()) prüfe(); }, weiter() { weiter(); }, z(v) { taste(v); },

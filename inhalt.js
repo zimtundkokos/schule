@@ -91,8 +91,190 @@ const BLITZ = [`Schlüssel Fahrrad Straße Mutter Katze Himmel Brücke Wasser Wi
 `plötzlich Spaziergang vielleicht Geburtstag Verletzung Geschichte ziemlich Schwester Gewitter gefährlich Erlebnis Verkäufer fröhlich beobachten überqueren Schmetterling`.split(' '),
 `Aufmerksamkeit ungefähr Temperatur Geheimnis Bibliothek Überraschung Enttäuschung verschwinden Wissenschaft Verständnis schließlich Entfernung Gedächtnis Geschwindigkeit Vorbereitung Verantwortung`.split(' ')];
 
-// HSU: Frage|richtig|falsch|falsch|Erklärung, je Stufe eine Liste. Solange alle leer sind, bleibt das Fach in der App ausgeblendet.
-const HSU = [[], [], []];
+// HSU nach den sechs Bereichen im LehrplanPLUS Bayern (Heimat- und Sachunterricht 3/4), alle Texte selbst geschrieben.
+// Je Bereich: n = Name, w = Grundwissen [Überschrift, Text], f = drei Stufen mit Frage|richtig|falsch|falsch|Erklärung|Tipp. Stoff der eigenen Klasse einfach als Zeile ergänzen.
+const HSU = {
+ h1: { n: "Demokratie und Gesellschaft", w: [["Zusammenleben", "In der Klasse, in der Familie und im Ort leben viele Menschen zusammen. Damit das klappt, gibt es Regeln. Bei einem Streit hilft ein Kompromiss: Jeder gibt ein Stück nach."], ["Wählen und mitbestimmen", "In einer Demokratie bestimmen alle mit. Bei einer Wahl gewinnt, wer die meisten Stimmen bekommt. Wahlen sind geheim, damit jeder frei entscheiden kann."], ["Die Gemeinde", "Bürgermeister und Gemeinderat werden von den Bürgern für sechs Jahre gewählt. Die Gemeinde kümmert sich um Feuerwehr, Trinkwasser, Schulhäuser, Straßen und Spielplätze."], ["Medien und Werbung", "Zeitung, Radio, Fernsehen und Internet heißen Medien. Werbung will, dass du etwas kaufst. Frag immer: Woher kommt das, und stimmt es?"]], f: [lines(`
+Wer leitet eine Gemeinde?|die Bürgermeisterin oder der Bürgermeister|die Bundeskanzlerin oder der Bundeskanzler|die Schulleiterin oder der Schulleiter|Bürgermeister und Gemeinderat entscheiden, was in der Gemeinde geschieht.|Diese Person arbeitet im Rathaus.
+Wer wird Klassensprecherin oder Klassensprecher?|wer die meisten Stimmen bekommt|wer am lautesten ruft|wer am ältesten ist|Bei einer Wahl entscheidet die Mehrheit der Stimmen.|In der Klasse wird dazu gewählt.
+Welches Recht haben alle Kinder?|das Recht, zur Schule zu gehen|das Recht, Auto zu fahren|das Recht, nie aufzuräumen|Bildung ist ein Kinderrecht. Es gilt für alle Kinder auf der Welt.|Was hilft jedem Kind, Lesen und Schreiben zu lernen?
+Was will Werbung meistens erreichen?|dass du etwas kaufst|dass du gut schläfst|dass du Geld sparst|Werbung zeigt Dinge besonders schön, damit viele sie kaufen.|Wer bezahlt die Werbung und warum?
+Zwei Kinder streiten um den Ball. Was hilft am besten?|miteinander reden und eine Lösung suchen|den Ball kaputt machen|sich gegenseitig schubsen|Wer zuhört und Vorschläge macht, findet leichter eine Lösung für beide.|Am Ende sollen beide zufrieden sein.
+Was ist eine Klassenregel?|eine Abmachung, die für alle gilt|ein Geheimnis|eine Strafe für ein Kind|Regeln helfen, dass sich alle wohlfühlen und gut lernen können.|Für wen gilt sie?
+Womit kannst du dich über Nachrichten informieren?|mit einer Zeitung|mit einem Hammer|mit einem Kissen|Auch Radio, Fernsehen und Internet bringen Nachrichten. Man nennt sie Medien.|Man kann darin lesen.`), lines(`
+Welche Aufgabe hat die Gemeinde?|Sie kümmert sich um die Feuerwehr|Sie bestimmt das Wetter|Sie leitet die Bundeswehr|Auch um Trinkwasser, Müll, Schulhäuser, Spielplätze und Ortsstraßen kümmert sie sich.|Es muss etwas sein, das jeder Ort braucht.
+Was bedeutet „regional einkaufen“?|Lebensmittel aus der Umgebung kaufen|nur im größten Laden kaufen|Lebensmittel aus Übersee kaufen|Kurze Wege sparen Treibstoff und schonen die Umwelt.|Eine Region ist die Gegend, in der du wohnst.
+Wer wählt in Bayern den Gemeinderat?|die Bürgerinnen und Bürger der Gemeinde|die Polizei|der König|Gewählt wird bei der Kommunalwahl. Der Gemeinderat entscheidet zum Beispiel über Spielplätze.|Die Menschen, die dort wohnen, dürfen mitentscheiden.
+Wo arbeiten Bürgermeister und Gemeindeverwaltung?|im Rathaus|im Bahnhof|im Museum|Im Rathaus bekommt man zum Beispiel einen Ausweis.|In diesem Haus wird beraten. Früher sagte man dazu: Rat halten.
+Welche Regel im Internet ist richtig?|keine Adresse an Fremde weitergeben|jedem das Passwort sagen|allen Bildern sofort glauben|Name, Adresse, Telefonnummer und Passwort gehen Fremde nichts an.|Was würdest du einem Fremden auf der Straße nicht verraten?
+Was bedeutet Mehrheit bei einer Abstimmung?|mehr als die Hälfte der Stimmen|alle Stimmen|genau eine Stimme|Bei 25 Kindern sind 13 Stimmen eine Mehrheit.|Es müssen nicht alle dafür sein.
+Welches Fest feiern viele Muslime am Ende des Ramadan?|das Zuckerfest|Ostern|Weihnachten|Nach dem Fastenmonat Ramadan feiern Familien zusammen mit gutem Essen und Süßem.|Es gibt dabei viele Süßigkeiten.`), lines(`
+Für wie viele Jahre wird der Gemeinderat in Bayern gewählt?|6|1|10|Wählen darf man bei der Gemeindewahl in Bayern ab 18 Jahren.|Es ist länger als eine Grundschulzeit und kürzer als zehn Jahre.
+Was ist ein Kompromiss?|Beide geben ein Stück nach|Der Stärkere gewinnt|Niemand redet mehr|So finden alle eine Lösung, mit der sie leben können.|Bei einem Streit sollen am Ende beide zufrieden sein.
+Warum sind Wahlen geheim?|damit jeder frei entscheiden kann|damit es schneller geht|damit niemand gewinnt|Niemand kann dich dann wegen deiner Stimme ärgern oder unter Druck setzen.|Stell dir vor, alle schauen dir beim Ankreuzen zu.
+Was heißt Mitbestimmung in der Schule?|Kinder dürfen bei Entscheidungen mitreden|Kinder machen, was sie wollen|nur Erwachsene entscheiden|Zum Beispiel im Klassenrat. Kinder haben ein Recht darauf, gehört zu werden.|Das Wort hat zwei Teile: mit und bestimmen.
+Woran erkennst du eine verlässliche Nachricht?|Es steht dabei, woher sie kommt|Sie hat viele Ausrufezeichen|Sie klingt besonders aufregend|Vergleiche immer mehrere Quellen. So merkst du, ob etwas stimmt.|Kannst du nachprüfen, wer das geschrieben hat?
+Was ist beim Einkaufen gut für die Umwelt?|nur kaufen, was man wirklich braucht|jeden Monat ein neues Handy|alles einzeln in Plastik verpackt|Jedes Ding braucht Rohstoffe und Energie. Lange nutzen und reparieren spart beides.|Was macht am wenigsten Müll?
+Was bedeutet Gemeinwohl?|was für alle Menschen im Ort gut ist|was nur mir gefällt|was am wenigsten kostet|Ein neuer Radweg kann dem Gemeinwohl dienen, auch wenn nicht jeder ihn benutzt.|Es geht nicht nur um einen einzelnen Menschen.`)] },
+ h2: { n: "Körper und Gesundheit", w: [["Das Auge", "Licht kommt durch die Pupille ins Auge. Die Linse bündelt es, und auf der Netzhaut entsteht das Bild. Der Sehnerv leitet es zum Gehirn. Lider und Wimpern schützen das Auge."], ["Erste Hilfe", "Der Notruf ist 112. Sag, wo du bist und was passiert ist. Bei Nasenbluten beugst du den Kopf nach vorn. Wer bewusstlos ist und atmet, kommt in die stabile Seitenlage."], ["Mein Körper gehört mir", "Du bestimmst, wer dich anfassen darf. Sag Nein, wenn du etwas nicht magst, und erzähle es einem Erwachsenen, dem du vertraust."], ["Gefühle", "Wut, Angst, Freude und Trauer gehören zu jedem Menschen. Es hilft, darüber zu reden."]], f: [lines(`
+Es brennt! Welche Nummer rufst du an?|112|111|118|Unter der 112 erreichst du Feuerwehr und Rettungsdienst, überall kostenlos.|Die Nummer beginnt mit zwei Einsen.
+Was machst du bei Nasenbluten?|Kopf nach vorn beugen und Nasenflügel zudrücken|Kopf weit nach hinten legen|kräftig die Nase putzen|So läuft das Blut nicht in den Hals. Ein kühles Tuch im Nacken tut auch gut.|Das Blut soll nicht in den Hals laufen.
+Durch welchen Teil des Auges kommt das Licht hinein?|durch die Pupille|durch die Augenbraue|durch die Wimpern|Die Pupille ist das schwarze Loch in der Mitte des Auges.|Es ist der schwarze Punkt in der Mitte.
+Was schützt dein Auge vor Staub?|Lider und Wimpern|die Pupille|die Ohren|Die Lider schließen sich blitzschnell und die Wimpern halten Staub ab.|Was bewegt sich, wenn du blinzelst?
+Was ist gesund für deine Zähne?|zweimal am Tag putzen|abends Limo trinken|nur sonntags putzen|Am wichtigsten ist das Putzen abends vor dem Schlafen.|Denk an morgens und abends.
+Was macht deinen Körper fit?|draußen spielen und rennen|den ganzen Tag sitzen|sehr wenig schlafen|Bewegung ist gut für Muskeln, Herz und Laune.|Wobei klopft dein Herz schneller?`), lines(`
+Jemand ist bewusstlos, atmet aber. Was hilft?|stabile Seitenlage und 112 rufen|etwas zu trinken geben|kräftig schütteln|In der Seitenlage bleibt der Mund frei und die Person kann gut atmen.|Die Person muss gut weiteratmen können.
+Du hast dich leicht verbrannt. Was hilft zuerst?|mit kühlem Wasser kühlen|Butter daraufstreichen|die Blase aufstechen|Butter und Mehl schaden der Haut. Bei großen oder schlimmen Verbrennungen sofort die 112 rufen.|Die Haut ist heiß. Was braucht sie?
+Was musst du beim Notruf unbedingt sagen?|wo etwas passiert ist|was du heute gegessen hast|wie alt dein Hund ist|Sag, wo du bist und was passiert ist. Leg erst auf, wenn man es dir sagt.|Die Retter müssen dich finden.
+Jemand umarmt dich und du magst das nicht. Was ist richtig?|Du darfst laut Nein sagen|Du musst es aushalten|Du darfst es keinem erzählen|Dein Körper gehört dir. Erzähle es einem Erwachsenen, dem du vertraust.|Wer bestimmt über deinen Körper?
+Was machst du bei einer kleinen Schürfwunde?|sauber machen und ein Pflaster darauf|Erde daraufstreuen|gar nichts, auch wenn Schmutz darin ist|Schmutz in der Wunde kann eine Entzündung machen.|Es soll kein Schmutz hineinkommen.
+Welche Aufgabe hat das Augenlid?|Es schützt das Auge und hält es feucht|Es lässt uns Farben sehen|Es macht das Auge größer|Beim Blinzeln verteilt das Lid Tränenflüssigkeit über das Auge.|Was passiert beim Blinzeln?
+Du bist sehr wütend. Was hilft?|tief durchatmen und darüber reden|jemanden schlagen|alles kaputt machen|Alle Gefühle sind erlaubt. Verletzen darf man andere aber nicht.|Was tut niemandem weh?`), lines(`
+Wo im Auge entsteht das Bild?|auf der Netzhaut|auf der Iris|auf dem Augenlid|Die Linse bündelt das Licht. Der Sehnerv leitet das Bild von der Netzhaut ans Gehirn weiter.|Dieser Teil liegt ganz hinten im Auge.
+Was macht die Pupille bei hellem Licht?|Sie wird kleiner|Sie wird größer|Sie wechselt die Farbe|So kommt nicht zu viel Licht ins Auge. Im Dunkeln wird sie groß.|Es soll weniger Licht ins Auge kommen.
+Was leitet das Bild vom Auge zum Gehirn?|der Sehnerv|die Pupille|die Wimpern|Erst das Gehirn versteht, was du siehst.|Es ist ein Nerv.
+Warum haben wir zwei Augen nach vorne gerichtet?|damit wir Entfernungen gut schätzen können|damit wir nach hinten sehen|damit wir im Schlaf sehen|Jedes Auge sieht ein etwas anderes Bild. Das Gehirn setzt sie zusammen.|Halte ein Auge zu und versuche, einen Ball zu fangen.
+Jemand ist nach einem Unfall blass, zittert und schwitzt kalt. Was kann das sein?|ein Schock|ein Schnupfen|ein Sonnenbrand|Ein Schock ist gefährlich. Ruf die 112, halte die Person warm und bleib bei ihr.|Der Körper reagiert auf den schlimmen Schreck oder auf Blutverlust.
+In der Werbung sehen alle Menschen perfekt aus. Was stimmt?|Viele Bilder sind am Computer verändert|So sehen alle Menschen aus|Nur solche Menschen sind schön|Menschen sehen sehr verschieden aus, und das ist gut so.|Was kann man mit einem Foto am Computer machen?
+Was gehört in der Pubertät dazu?|Der Körper verändert sich und wird erwachsen|Man schrumpft wieder|Die Milchzähne wachsen|Das ist bei jedem Menschen ein wenig anders und beginnt nicht bei allen gleich früh.|Aus Kindern werden in dieser Zeit Jugendliche.`)] },
+ h3: { n: "Natur und Umwelt", w: [["Wald", "Der Wald hat Stockwerke: Boden, Kräuter, Sträucher und Bäume. Laubbäume werfen im Herbst ihre Blätter ab, Nadelbäume meist nicht. Eine Ausnahme ist die Lärche."], ["Frosch und Marienkäfer", "Aus dem Laich schlüpfen Kaulquappen. Sie atmen mit Kiemen und bekommen zuerst Hinterbeine, dann Vorderbeine. Der Marienkäfer entwickelt sich vom Ei zur Larve, dann zur Puppe und zum Käfer."], ["Wasser", "Wasser kann fest, flüssig oder gasförmig sein. Bei 0 Grad gefriert es, bei etwa 100 Grad kocht es. Im Kreislauf verdunstet es, bildet Wolken, fällt als Regen und versickert."], ["Strom und Feuer", "Eine Lampe leuchtet nur im geschlossenen Stromkreis. Metall leitet Strom, Plastik nicht. Feuer braucht Brennstoff, Luft und Hitze. Strom aus der Steckdose ist lebensgefährlich."]], f: [lines(`
+Bei welcher Temperatur gefriert Wasser?|bei 0 Grad|bei 10 Grad|bei 100 Grad|Bei 0 Grad Celsius wird flüssiges Wasser zu Eis.|Im Winter gibt es Eis, sobald das Thermometer unter diesen Wert sinkt.
+Bei welcher Temperatur kocht Wasser ungefähr?|bei 100 Grad|bei 50 Grad|bei 20 Grad|Bei etwa 100 Grad Celsius sprudelt das Wasser und wird zu Wasserdampf.|Badewasser hat etwa 37 Grad. Kochendes Wasser ist viel heißer.
+Eis ist Wasser. In welchem Zustand ist es?|fest|flüssig|gasförmig|Wasser kann fest, flüssig oder gasförmig sein. Eis ist fest.|Kannst du einen Eiswürfel in die Hand nehmen?
+Wie heißt das Froschkind, das im Wasser schwimmt?|Kaulquappe|Raupe|Küken|Aus dem Laich schlüpfen Kaulquappen. Sie werden später zu Fröschen.|Es hat einen dicken Kopf und einen Ruderschwanz.
+Wo legt der Grasfrosch seine Eier ab?|im Wasser|im Vogelnest|auf einem Baum|Die Eier heißen Laich und liegen in einer glibberigen Hülle im Wasser.|Wo leben die Kaulquappen?
+Welcher Baum hat Nadeln?|die Fichte|die Buche|die Eiche|Fichte, Tanne und Kiefer sind Nadelbäume. Buche und Eiche haben Blätter.|Zwei dieser Bäume haben breite Blätter.
+Wie heißt die Frucht der Eiche?|Eichel|Kastanie|Haselnuss|Eicheln sitzen in kleinen Bechern. Eichhörnchen und Eichelhäher mögen sie.|Du hörst den Namen des Baumes in der Frucht.
+Womit atmen Fische?|mit Kiemen|mit Flossen|mit Schuppen|Kiemen holen den Sauerstoff aus dem Wasser.|Sie sitzen seitlich hinter dem Kopf.
+Welches Tier jagt nachts?|der Waldkauz|die Honigbiene|das Eichhörnchen|Der Waldkauz ist eine Eule. Er sieht im Dunkeln gut und hört sehr genau.|Welches Tier ist eine Eule?
+Wann leuchtet das Lämpchen an der Batterie?|wenn der Stromkreis geschlossen ist|wenn ein Kabel lose ist|wenn der Stromkreis offen ist|Der Strom fließt nur, wenn der Weg ohne Lücke im Kreis herumführt.|Der Strom braucht einen Weg ohne Lücke.
+Welcher Gegenstand leitet elektrischen Strom?|eine Büroklammer aus Metall|ein Lineal aus Plastik|ein Stab aus Holz|Metalle leiten Strom gut. Plastik und trockenes Holz leiten ihn nicht.|Achte auf das Material.
+Warum geht eine Kerze unter einem Glas aus?|weil ihr frische Luft fehlt|weil das Glas zu kalt ist|weil es zu dunkel ist|Feuer braucht Sauerstoff aus der Luft. Ist er fast verbraucht, geht die Flamme aus.|Was kommt nicht mehr an die Flamme heran?
+Welches Obst wächst in Bayern auf Bäumen?|Äpfel|Bananen|Ananas|Bananen und Ananas brauchen es das ganze Jahr warm und kommen von weit her.|Zwei dieser Früchte brauchen es immer sehr warm.
+Du kommst dazu, wie es im Zimmer brennt. Was ist richtig?|rausgehen, Tür schließen, 112 rufen|im Schrank verstecken|das Fenster weit öffnen und warten|Bring dich zuerst in Sicherheit. Die geschlossene Tür hält Feuer und Rauch auf.|Zuerst musst du selbst in Sicherheit sein.
+Was gehört nicht in den Wald?|Müll|Moos|Pilze|Müll schadet Tieren und Pflanzen. Nimm ihn immer wieder mit nach Hause.|Was haben Menschen dort liegen gelassen?
+Welches Tier lebt im Teich?|der Teichmolch|der Feldhase|der Maulwurf|Teichmolche leben im Frühling und Sommer im Wasser. Sie gehören wie Frösche zu den Lurchen.|Der Name verrät es dir.
+Was fressen Marienkäfer besonders gern?|Blattläuse|Fichtennadeln|Pilze|Marienkäfer sind nützlich, weil sie viele Blattläuse fressen.|Es sind winzige Tiere, die an Pflanzen saugen.`), lines(`
+Eine Pfütze verschwindet in der Sonne. Was ist passiert?|Das Wasser ist verdunstet|Das Wasser ist gefroren|Das Wasser ist geschmolzen|Wasser wird beim Verdunsten zu unsichtbarem Wasserdampf und steigt in die Luft.|Das Wasser ist jetzt als Gas in der Luft.
+Woraus bestehen Wolken?|aus winzigen Wassertropfen und Eiskristallen|aus Rauch|aus Watte|Wasserdampf kühlt oben ab und wird zu feinen Tröpfchen oder Eiskristallen.|Was fällt aus einer Wolke heraus?
+Was passiert mit Salz, das du in Wasser rührst?|Es löst sich auf|Es schwimmt oben|Es wird zu Eis|Du siehst das Salz nicht mehr, aber du schmeckst es noch.|Denk an das Nudelwasser: Siehst du das Salz noch?
+Du gießt Öl in Wasser. Was siehst du?|Das Öl schwimmt oben|Das Öl sinkt nach unten|Das Öl löst sich auf|Öl ist leichter als gleich viel Wasser und mischt sich nicht damit.|Denk an die Fettaugen auf der Suppe.
+Was passiert in einer Kläranlage?|Schmutziges Wasser wird gereinigt|Regenwasser wird erhitzt|Trinkwasser wird verkauft|Das gereinigte Wasser fließt danach in einen Bach oder Fluss.|Dorthin fließt das Wasser aus Dusche, Spüle und Toilette.
+Wofür brauchen wir zu Hause am meisten Trinkwasser?|für Baden, Duschen und Waschen am Körper|zum Trinken|zum Kochen|Jeder Mensch in Deutschland verbraucht etwa 125 Liter am Tag. Nur ein kleiner Teil davon ist zum Essen und Trinken.|Wobei läuft das Wasser besonders lange?
+Womit atmen junge Kaulquappen?|mit Kiemen|mit einer Nase|mit einem Rüssel|Kaulquappen atmen wie Fische. Erst später bekommen sie eine Lunge.|Sie leben ganz im Wasser, so wie Fische.
+Welche Beine wachsen der Kaulquappe zuerst?|die Hinterbeine|die Vorderbeine|alle vier gleichzeitig|Zuerst kommen die Hinterbeine, dann die Vorderbeine. Der Schwanz bildet sich zurück.|Mit diesen Beinen springt der Frosch später.
+Wie entwickelt sich ein Marienkäfer?|Ei, Larve, Puppe, Käfer|Ei, Puppe, Larve, Käfer|Larve, Ei, Käfer, Puppe|Die Larve frisst viel, in der Puppe verwandelt sie sich zum Käfer.|Vor der Verwandlung in der Puppe muss sich das Tier satt fressen.
+Welcher Nadelbaum wirft im Herbst seine Nadeln ab?|die Lärche|die Tanne|die Fichte|Die Nadeln der Lärche werden im Herbst goldgelb und fallen ab.|Seine Nadeln werden im Herbst goldgelb.
+In welcher Schicht des Waldes wachsen Moose und viele Pilze?|ganz unten in der Bodenschicht|oben in der Baumschicht|in der Mitte in der Strauchschicht|Der Wald hat Stockwerke: Boden, Kräuter, Sträucher und Bäume.|Musst du dich bücken oder hochschauen?
+Welche Nahrungskette stimmt?|Blatt, Raupe, Meise, Sperber|Sperber, Blatt, Meise, Raupe|Meise, Blatt, Sperber, Raupe|Die Raupe frisst das Blatt, die Meise die Raupe und der Sperber die Meise.|Am Anfang steht eine Pflanze, am Ende ein Raubvogel.
+Warum werfen Laubbäume im Herbst ihre Blätter ab?|damit sie im Winter nicht austrocknen|damit sie schneller wachsen|damit Vögel darin schlafen|Über Blätter verdunstet Wasser. Aus gefrorenem Boden kommt aber kaum Wasser nach.|Es hat mit Wasser zu tun.
+Was verraten die Jahresringe eines Baumstamms?|wie alt der Baum ist|wie hoch der Baum ist|wem der Baum gehört|Bei uns kommt jedes Jahr ein Ring dazu. Du musst die Ringe nur zählen.|Lies das Wort genau: Jahres-Ringe.
+Was macht ein Schalter im Stromkreis?|Er schließt und öffnet den Stromkreis|Er stellt Strom her|Er speichert Strom|Ist der Schalter aus, hat der Kreis eine Lücke und es fließt kein Strom.|Denk daran, was mit dem Licht passiert.
+Warum ist um ein Kabel eine Hülle aus Plastik?|weil Plastik Strom nicht leitet|weil Plastik Strom besonders gut leitet|weil das Kabel sonst zu leicht ist|Die Hülle schützt dich davor, den Draht mit Strom zu berühren.|Die Hülle soll dich schützen.
+Warum darfst du nie mit Strom aus der Steckdose experimentieren?|weil er lebensgefährlich ist|weil er zu schwach ist|weil er zu langsam ist|Zum Experimentieren nimmst du nur Batterien. Strom aus der Steckdose kann töten.|Denk daran, was mit einem Menschen passieren kann.
+In der Pfanne brennt Fett. Was darf man auf keinen Fall tun?|Wasser hineinschütten|den Herd ausschalten|einen Deckel darauflegen|Das Wasser würde sofort verdampfen und brennendes Fett herausschleudern. Hol einen Erwachsenen.|Zwei Dinge davon helfen gegen das Feuer.
+Was braucht jedes Feuer?|Brennstoff, Luft und Hitze|Holz, Wasser und Licht|Papier, Wind und Regen|Fehlt eines der drei Dinge, geht das Feuer aus.|Womit nährst du ein Lagerfeuer, und was pustest du hinein?
+Welcher Strom kommt aus erneuerbarer Energie?|Strom aus Windrädern|Strom aus Kohle|Strom aus Erdöl|Wind, Sonne und Wasser gehen nicht zur Neige. Kohle und Erdöl schon.|Zwei Stoffe holt man aus der Erde, und sie gehen einmal aus.
+Warum können Seerosenblätter schwimmen?|weil in ihnen Luft ist|weil sie aus Holz sind|weil Fische sie tragen|Kleine Lufträume im Blatt halten es oben, so wie ein Schwimmring dich.|Was ist in einem Schwimmring?`), lines(`
+Welche Reihenfolge passt zum Wasserkreislauf?|verdunsten, Wolken bilden, regnen, versickern|regnen, verdunsten, versickern, Wolken bilden|Wolken bilden, versickern, verdunsten, regnen|Danach fließt das Wasser über Quellen, Bäche und Flüsse zurück ins Meer.|Die Sonne macht den Anfang und erwärmt das Meer.
+Warum platzt eine volle Glasflasche im Gefrierfach?|weil Wasser beim Gefrieren mehr Platz braucht|weil Glas in der Kälte schmilzt|weil Wasser beim Gefrieren schrumpft|Eis braucht mehr Platz als das flüssige Wasser vorher. Der Druck sprengt das Glas.|Was macht das Wasser mit seinem Platz, wenn es zu Eis wird?
+Wann trocknet Wäsche am schnellsten?|bei Sonne und Wind|bei Nebel ohne Wind|bei Kälte und Regen|Wärme und bewegte Luft lassen das Wasser schneller verdunsten.|Wann verdunstet Wasser besonders schnell?
+Warum schwimmt ein schweres Schiff aus Stahl?|weil sein hohler Rumpf viel Wasser verdrängt|weil Stahl leichter als Wasser ist|weil der Motor es hochhält|Das verdrängte Wasser drückt das Schiff nach oben. Das heißt Auftrieb.|Eine Stahlkugel sinkt. Beim Schiff kommt es auf die Form an.
+Wie entsteht Grundwasser?|Regen versickert und sammelt sich unter der Erde|Flüsse fließen bergauf|Schnee verdunstet im Boden|Sand und Kies filtern das Wasser auf dem Weg nach unten.|Wohin geht der Regen, wenn er in die Erde sickert?
+Welches Wasser gibt es auf der Erde am meisten?|Salzwasser in den Meeren|Süßwasser in Flüssen|Süßwasser in Seen|Nur ein kleiner Teil ist Süßwasser, und davon ist viel als Eis gefroren.|Auf dem Globus ist fast alles Blaue davon.
+Wie atmet ein erwachsener Frosch an Land?|mit der Lunge und durch die Haut|mit Kiemen|nur mit den Füßen|Deshalb muss die Haut eines Frosches immer feucht bleiben.|Die Kiemen hat er als Kaulquappe schon verloren.
+Was passiert mit dem Schwanz der Kaulquappe?|Er bildet sich zurück|Er fällt plötzlich ab|Er wird zu einem Bein|Der Körper baut den Schwanz nach und nach ab, wenn die Beine da sind.|Es geschieht nach und nach.
+Wie überwintert der Igel?|Er hält Winterschlaf|Er fliegt in den Süden|Er bleibt den ganzen Winter wach|Sein Herz schlägt dann ganz langsam. Er lebt von seinem Fett.|Im Herbst frisst er sich dick und sucht einen Laubhaufen.
+Wie überwintert das Eichhörnchen?|Es hält Winterruhe und frisst Vorräte|Es fällt in Winterstarre|Es zieht nach Afrika|Es schläft viel, wacht aber immer wieder auf und sucht seine Vorräte.|Wozu versteckt es im Herbst Nüsse?
+Was passiert mit Fröschen, wenn es sehr kalt wird?|Sie fallen in Winterstarre|Sie bekommen ein Winterfell|Sie fressen besonders viel|Ihr Körper wird so kalt wie die Umgebung. Darum bewegen sie sich fast nicht mehr.|Frösche können sich nicht selbst warm halten.
+Was steht am Anfang fast jeder Nahrungskette?|eine grüne Pflanze|ein Raubtier|ein Pilz|Pflanzen stellen mit Sonnenlicht ihre Nahrung selbst her.|Wer braucht niemanden zu fressen, sondern nur Licht, Luft und Wasser?
+Wie schützt ein Bergwald das Dorf im Tal?|Er hält Lawinen und Erdrutsche auf|Er macht das Tal dunkel|Er hält die Sonne ab|Die Stämme bremsen den Schnee und die Wurzeln halten den Boden fest.|Denk an Schnee und lockere Erde am Hang.
+Viele Insekten verschwinden. Was ist die Folge?|Vögel finden weniger Futter|Fische lernen fliegen|Blumen werden öfter bestäubt|Viele Vögel füttern ihre Jungen mit Insekten. Auch Blüten werden seltener bestäubt.|Wer frisst Insekten?
+Warum ist Schilf am Ufer wichtig?|Es bietet Tieren Schutz und Nistplätze|Es macht das Wasser salzig|Es hält Regen ab|Vögel brüten dort, und Jungfische verstecken sich zwischen den Halmen.|Stell dir vor, du bist ein kleiner Vogel am See.
+Zwei Lämpchen hängen hintereinander in einem Stromkreis. Eines wird herausgedreht. Was passiert?|Das andere geht auch aus|Das andere leuchtet heller|Beim anderen ändert sich nichts|Durch die Lücke kann im ganzen Kreis kein Strom mehr fließen.|Hat der Stromkreis jetzt eine Lücke?
+In was verwandelt eine Glühlampe den Strom?|in Licht und Wärme|in Licht und Wasser|in Kälte und Luft|Glühlampen werden sehr heiß. LED-Lampen brauchen für das gleiche Licht viel weniger Strom.|Wie fühlt sich eine Glühlampe an, die lange brennt?
+Warum erstickt eine Löschdecke das Feuer?|weil keine Luft mehr an die Flammen kommt|weil sie das Feuer nass macht|weil sie das Feuer verbrennt|Ohne Sauerstoff aus der Luft kann nichts brennen.|Welches der drei Dinge, die Feuer braucht, fehlt dann?`)] },
+ h4: { n: "Zeit und Wandel", w: [["Zeit einteilen", "Ein Jahrzehnt hat 10 Jahre, ein Jahrhundert 100 und ein Jahrtausend 1000. Auf einer Zeitleiste siehst du, was früher und was später war."], ["Quellen", "Woher wissen wir, wie es früher war? Aus Quellen. Ein Brief ist eine Textquelle, ein Foto eine Bildquelle, ein alter Topf eine Sachquelle. Zeitzeugen erzählen, was sie selbst erlebt haben."], ["Dinge verändern sich", "Das Laufrad von 1817 hatte noch keine Pedale. Daraus wurde nach und nach das Fahrrad. Früher leuchteten Kerzen in den Häusern, heute sind es LED-Lampen."], ["Wahr oder erfunden?", "In Sagen und Filmen mischt sich oft Wahres mit Erfundenem. Die Burg kann es wirklich geben, den Drachen nicht."]], f: [lines(`
+Wie viele Jahre hat ein Jahrhundert?|100|10|1000|Ein Jahrzehnt hat 10 Jahre, ein Jahrhundert 100 und ein Jahrtausend 1000.|Das Wort verrät dir die Zahl.
+Wo kannst du sehen, wie Menschen früher gelebt haben?|im Heimatmuseum|im Schwimmbad|im Supermarkt|Im Museum stehen Dinge aus früherer Zeit, zum Beispiel alte Werkzeuge.|Dort werden alte Dinge aufbewahrt und gezeigt.
+Wie viele Jahre hat ein Jahrzehnt?|10|100|1000|In dem Wort Jahrzehnt steckt die Zahl zehn.|Schau dir das Ende des Wortes genau an.
+Was war zuerst da?|die Kutsche|das Auto|das Flugzeug|Kutschen wurden von Pferden gezogen, lange bevor es Motoren gab.|Was braucht keinen Motor?
+Welches Wort passt zu gestern?|Vergangenheit|Zukunft|Gegenwart|Gestern ist vorbei, heute ist Gegenwart und morgen ist Zukunft.|Gestern ist schon vorbei.
+Womit schrieben Kinder früher in der Schule?|mit Griffel auf einer Schiefertafel|mit dem Tablet|mit dem Filzstift am Fenster|Die Tafel konnte man abwischen und immer wieder benutzen.|Man konnte es wieder abwischen.
+Wer kann dir erzählen, wie es war, als Oma klein war?|Oma selbst|ein Baby|dein Haustier|Wer etwas selbst erlebt hat, heißt Zeitzeuge.|Wer war damals dabei?`), lines(`
+Oma erzählt dir von ihrer Schulzeit. Was ist sie für dich?|eine Zeitzeugin|eine Bildquelle|eine Sagenfigur|Zeitzeugen haben die Zeit selbst erlebt und können davon berichten.|Sie war damals selbst dabei.
+Was zeigt eine Zeitleiste?|was wann nacheinander geschah|wie viel Uhr es ist|wie weit ein Ort weg ist|Links steht meistens, was am längsten her ist, rechts das Neueste.|Es geht um früher und später.
+Welche Reihenfolge stimmt von früher nach später?|Kerze, Glühlampe, LED-Lampe|LED-Lampe, Kerze, Glühlampe|Glühlampe, Kerze, LED-Lampe|Kerzen gab es lange vor dem elektrischen Strom. LED-Lampen sind am neuesten.|Welches Licht braucht keinen Strom?
+Was ist eine Sachquelle?|ein alter Topf|ein alter Brief|ein altes Foto|Sachquellen sind Gegenstände. Ein Brief ist eine Textquelle, ein Foto eine Bildquelle.|Du kannst sie anfassen und benutzen.
+Wo bewahrt eine Stadt alte Urkunden und Briefe auf?|im Archiv|im Kiosk|im Klärwerk|Im Archiv kann man nachforschen, wie es früher im Ort war.|Das Wort beginnt mit A.
+Warum hatten viele alte Städte eine Mauer?|zum Schutz vor Angreifern|damit der Wind nicht weht|als Sportplatz|Durch die Stadttore kam man hinein. Nachts wurden sie geschlossen.|Wovor hatten die Menschen damals Angst?
+Ein Film spielt im Mittelalter und zeigt einen Drachen. Was stimmt?|Der Drache ist erfunden|Drachen lebten im Mittelalter|Der ganze Film ist wahr|Filme mischen oft Wahres mit Erfundenem. Burgen und Ritter gab es wirklich.|Was davon hat es nie gegeben?`), lines(`
+Welche Quelle ist eine Textquelle?|ein alter Brief|ein alter Krug|ein altes Foto|Ein Krug ist eine Sachquelle, ein Foto eine Bildquelle.|Was kannst du lesen?
+Was ist typisch für eine Sage?|Sie mischt Wahres mit Erfundenem|Sie ist immer ganz wahr|Sie steht nur im Lexikon|Oft gibt es den Ort wirklich, aber Riesen oder Drachen sind erfunden.|Kommen darin Drachen vor? Und gibt es die Burg wirklich?
+In welchem Jahrhundert liegt das Jahr 1850?|im 19. Jahrhundert|im 18. Jahrhundert|im 20. Jahrhundert|Das 19. Jahrhundert ging von 1801 bis 1900.|Das 1. Jahrhundert ging von 1 bis 100. Das 20. Jahrhundert begann 1901.
+Was hatte das Laufrad von Karl Drais aus dem Jahr 1817 noch nicht?|Pedale|Räder|einen Lenker|Man stieß sich mit den Füßen am Boden ab. Pedale kamen erst später dazu.|Wie kam man damit vorwärts?
+Was ist eine Epoche?|ein langer Zeitabschnitt der Geschichte|ein einzelner Tag|eine Uhr aus Holz|Das Mittelalter ist zum Beispiel eine Epoche.|Das Mittelalter ist eine davon.
+Zwei alte Berichte erzählen dasselbe Ereignis verschieden. Was tust du?|noch weitere Quellen vergleichen|den längeren Bericht glauben|beide wegwerfen|Jeder schreibt aus seiner Sicht. Mit mehreren Quellen kommt man der Wahrheit näher.|Zwei reichen hier nicht aus.
+Welche Reihenfolge stimmt, vom Längsten zum Kürzesten?|Jahrtausend, Jahrhundert, Jahrzehnt|Jahrzehnt, Jahrhundert, Jahrtausend|Jahrhundert, Jahrtausend, Jahrzehnt|1000 Jahre, 100 Jahre, 10 Jahre.|Welche Zahl steckt in jedem Wort?`)] },
+ h5: { n: "Raum und Mobilität", w: [["Himmelsrichtungen und Karten", "Im Osten geht die Sonne auf, im Westen unter. Auf Karten ist Norden oben. Die Legende erklärt die Zeichen, und der Maßstab sagt, wie stark verkleinert wurde."], ["Bayern", "Bayern ist eines von 16 Bundesländern und hat sieben Regierungsbezirke. Die Hauptstadt ist München. Die Donau fließt ins Schwarze Meer, der Main in den Rhein. Die Zugspitze ist mit 2962 Metern der höchste Berg Deutschlands."], ["Sicher mit dem Rad", "Vorne leuchtet das Rad weiß, hinten rot. Du brauchst zwei Bremsen, eine Klingel und Rückstrahler. Ohne Schild und Ampel gilt rechts vor links."], ["Der tote Winkel", "Neben und vor einem Lastwagen sieht dich der Fahrer oft nicht. Halte Abstand und warte lieber."]], f: [lines(`
+Wo geht die Sonne auf?|im Osten|im Westen|im Norden|Im Osten geht die Sonne auf, im Süden steht sie mittags, im Westen geht sie unter.|Denk an den Merkspruch: Im … geht die Sonne auf.
+Welche Himmelsrichtung ist auf Landkarten fast immer oben?|Norden|Süden|Osten|Norden ist oben, Süden unten, rechts ist Osten und links Westen.|Unten auf der Karte ist Süden.
+Wohin zeigt die Nadel eines Kompasses?|nach Norden|zur Sonne|zum nächsten Berg|Die Nadel ist ein kleiner Magnet und richtet sich nach Norden aus.|Die Nadel zeigt immer in dieselbe Himmelsrichtung, auch nachts.
+Wie heißt die Landeshauptstadt von Bayern?|München|Nürnberg|Augsburg|In München arbeiten der Landtag und die Staatsregierung.|Durch die Stadt fließt die Isar.
+Wie heißt die Hauptstadt von Deutschland?|Berlin|München|Hamburg|In Berlin tagt der Deutsche Bundestag.|Dort steht das Brandenburger Tor.
+Auf welchem Kontinent liegt Deutschland?|Europa|Asien|Afrika|Deutschland liegt mitten in Europa.|Frankreich, Österreich und Italien liegen auf demselben Kontinent.
+Wie heißt der höchste Berg Deutschlands?|Zugspitze|Watzmann|Großer Arber|Die Zugspitze ist 2962 Meter hoch und liegt in Bayern.|Man kann mit einem Zug und mit Seilbahnen hinauffahren.
+Welche Farbe hat das Rücklicht am Fahrrad?|Rot|Weiß|Grün|Hinten leuchtet es rot, vorne weiß. So sehen andere, wohin du fährst.|Es ist die gleiche Farbe wie beim Rücklicht am Auto.
+Welche Farbe hat das Licht vorne am Fahrrad?|Weiß|Rot|Blau|Vorne weiß, hinten rot. So ist es vorgeschrieben.|Hinten ist das Licht rot.
+Wie viele Bremsen braucht ein sicheres Fahrrad mindestens?|zwei|eine|keine|Fällt eine Bremse aus, kannst du noch mit der anderen anhalten.|Denk an das Vorderrad und das Hinterrad.
+Was musst du an einem Stoppschild tun?|immer anhalten|nur klingeln|schneller fahren|Du hältst an, schaust und fährst erst, wenn frei ist.|Das Wort auf dem Schild verrät es.`), lines(`
+Wie viele Regierungsbezirke hat Bayern?|7|5|16|Oberbayern, Niederbayern, Oberpfalz, Oberfranken, Mittelfranken, Unterfranken und Schwaben.|Zähle: drei Franken, zwei Bayern, eine Pfalz und Schwaben.
+Wie viele Bundesländer hat Deutschland?|16|7|12|Bayern ist eines davon und hat die größte Fläche.|Es sind mehr als 12.
+Welcher Name ist kein Regierungsbezirk von Bayern?|Allgäu|Schwaben|Oberpfalz|Das Allgäu ist eine Landschaft. Der größte Teil liegt im Regierungsbezirk Schwaben.|Ein Name steht für eine Landschaft mit Bergen und Wiesen.
+In welches Meer fließt die Donau?|ins Schwarze Meer|in die Nordsee|in die Ostsee|Die Donau fließt durch Bayern nach Osten und mündet weit weg ins Schwarze Meer.|Die Donau fließt nach Osten, nicht nach Norden.
+Welches Land grenzt im Süden an Bayern?|Österreich|Tschechien|Dänemark|Im Süden liegt Österreich, im Osten Tschechien.|Dort liegen die Städte Salzburg und Innsbruck.
+Welches Land grenzt im Osten an Bayern?|Tschechien|Frankreich|Italien|An der Grenze zu Tschechien liegt der Bayerische Wald.|Die Hauptstadt heißt Prag.
+Wie heißt der größte See, der ganz in Bayern liegt?|Chiemsee|Tegernsee|Starnberger See|Der Chiemsee wird auch „Bayerisches Meer“ genannt.|Auf einer seiner Inseln steht ein Schloss von König Ludwig II.
+Was erklärt dir die Legende einer Karte?|was die Zeichen und Farben bedeuten|wer die Karte gekauft hat|wie das Wetter wird|In der Legende steht zum Beispiel, welches Zeichen eine Kirche oder ein Parkplatz ist.|Du brauchst sie, wenn du ein Zeichen nicht kennst.
+Was ist auf Landkarten blau eingezeichnet?|Flüsse und Seen|Berge|Straßen|Blau steht für Gewässer.|Welche Farbe malst du für Wasser?
+Welche Richtung liegt zwischen Norden und Osten?|Nordosten|Südwesten|Nordwesten|Man setzt die beiden Namen zusammen, Norden kommt zuerst.|Setze die zwei Wörter zusammen.
+Du bist mit dem Rad auf dem Gehweg und willst über die Straße. Was tust du?|absteigen und schieben|schnell hinüberfahren|klingeln und losfahren|So steht es in den Verkehrsregeln. Zu Fuß siehst du auch besser, ob frei ist.|Es dauert ein wenig länger, ist aber sicherer.
+Welche Farbe haben die Rückstrahler an den Fahrradpedalen?|Gelb|Rot|Blau|An jedem Pedal sind zwei gelbe Rückstrahler. Sie bewegen sich beim Treten und fallen gut auf.|Rot ist hinten, weiß ist vorne. Hier ist es eine andere Farbe.
+An der Kreuzung steht kein Schild und keine Ampel. Was gilt?|rechts vor links|links vor rechts|wer schneller ist, fährt zuerst|Wer von rechts kommt, darf zuerst fahren.|Schau zuerst auf die Seite deiner rechten Hand.`), lines(`
+In welchen Fluss mündet der Main?|in den Rhein|in die Donau|in die Elbe|Der Main fließt durch Franken nach Westen und mündet bei Mainz in den Rhein.|Dieser Fluss fließt weiter bis in die Nordsee.
+Welcher Fluss mündet in die Donau?|die Isar|der Main|die Elbe|Iller, Lech, Isar und Inn kommen aus dem Süden und fließen in die Donau.|Er fließt vorher durch München.
+Welche Reihenfolge geht von klein nach groß?|Gemeinde, Landkreis, Regierungsbezirk, Bundesland|Landkreis, Gemeinde, Bundesland, Regierungsbezirk|Gemeinde, Regierungsbezirk, Landkreis, Bundesland|Mehrere Gemeinden bilden einen Landkreis. Bayern ist das Bundesland.|Mehrere Landkreise liegen zusammen in einem Regierungsbezirk.
+In welchem Regierungsbezirk liegt Nürnberg?|Mittelfranken|Oberfranken|Niederbayern|Nürnberg ist die größte Stadt in Mittelfranken. Die Regierung sitzt in Ansbach.|Die Stadt liegt in Franken, aber nicht im oberen Teil.
+Welche drei Flüsse treffen sich in Passau?|Donau, Inn und Ilz|Donau, Main und Lech|Isar, Rhein und Inn|Deshalb heißt Passau auch Dreiflüssestadt.|Der größte davon fließt weiter nach Österreich bis ins Schwarze Meer.
+Auf der Karte liegen Höhenlinien eng beieinander. Wie ist das Gelände?|steil|flach|sumpfig|Jede Linie verbindet Orte gleicher Höhe. Liegen sie eng, geht es schnell bergauf.|Auf kurzem Weg änderst du deine Höhe stark.
+Maßstab 1 : 1000. Wie lang ist 1 cm auf der Karte in Wirklichkeit?|10 m|1 m|100 m|1 cm steht für 1000 cm, und 1000 cm sind 10 m.|1 cm steht für 1000 cm. Rechne in Meter um.
+Was zeigt eine thematische Karte?|ein bestimmtes Thema, zum Beispiel das Wetter|immer nur Straßen|immer nur Berge|Wetterkarten, Radwegekarten und Waldkarten sind thematische Karten.|Lies das Wort genau.
+Welche Richtung liegt genau gegenüber von Nordosten?|Südwesten|Südosten|Nordwesten|Gegenüber von Norden liegt Süden, gegenüber von Osten Westen.|Drehe beide Teile des Wortes um.
+Was ist der tote Winkel?|der Bereich, den der Fahrer nicht sehen kann|eine Straße ohne Ausgang|eine kaputte Ampel|Neben und vor einem Lastwagen sieht dich der Fahrer oft nicht. Halte viel Abstand.|Es geht um das, was man auch in den Spiegeln nicht sieht.
+Du willst mit dem Rad links abbiegen. Was machst du zuerst?|nach hinten umschauen|sofort nach links lenken|beide Hände loslassen|Erst umschauen, dann Handzeichen geben und dich einordnen. Vor dem Abbiegen schaust du noch einmal.|Bevor du etwas tust, musst du wissen, ob jemand kommt.
+Wann wird dein Bremsweg länger?|auf nasser Straße|auf trockener Straße|beim langsamen Fahren|Auf Nässe, Laub und Schnee rutschen die Reifen. Auch hohes Tempo macht den Weg länger.|Wo rutschen Reifen leichter?`)] },
+ h6: { n: "Technik und Kultur", w: [["Werkzeuge und Maschinen", "Maschinen sparen Kraft und Zeit. Aus dem Waschbrett wurde die Waschmaschine, aus dem Handbohrer die Bohrmaschine."], ["Hebel und Zahnrad", "Mit einem langen Hebel hebst du schwere Dinge leichter. Treibt ein großes Zahnrad ein kleines an, dreht sich das kleine schneller."], ["Handwerk und Industrie", "Im Handwerk entstehen oft einzelne Stücke. In der Fabrik stellen Maschinen viele gleiche Teile her."], ["Brücken", "Es gibt Balkenbrücken, Bogenbrücken, Fachwerkbrücken und Hängebrücken. Dreiecke machen ein Bauwerk stabil, denn sie verschieben sich nicht."]], f: [lines(`
+Woran hängt die Fahrbahn einer Hängebrücke?|an Seilen|an Ästen|an Luftballons|Dicke Seile tragen die Fahrbahn. Sie sind an hohen Türmen befestigt.|Sie sind lang, stark und oft aus Stahl.
+Was hat die Waschmaschine ersetzt?|das Waschbrett|die Bratpfanne|den Besen|Früher rieb man die Wäsche von Hand auf einem Waschbrett. Das war sehr anstrengend.|Womit hat man früher Wäsche sauber gerieben?
+Womit drehst du eine Schraube fest?|mit einem Schraubendreher|mit einem Pinsel|mit einer Säge|Jedes Werkzeug ist für eine bestimmte Arbeit gemacht.|Der Name sagt, wofür das Werkzeug da ist.
+Welches Material nimmt man für ein Haus, das lange stehen soll?|Ziegelsteine|Pappe|Watte|Ziegel sind fest und halten Regen, Wind und Kälte aus.|Es muss Regen und Sturm aushalten.
+Wer backt Brot als Beruf?|die Bäckerin|die Schreinerin|die Ärztin|Bäcker ist ein Handwerk. Schreiner bauen Möbel aus Holz.|Wo kaufst du Semmeln?
+Womit kann man schwere Dinge leichter bewegen?|mit einem Karren auf Rädern|mit einem Lineal|mit einem Teppich ohne Rollen|Rollen und Räder verringern die Reibung am Boden.|Was rollt?`), lines(`
+Wann ist eine Balkenwaage im Gleichgewicht?|wenn beide Seiten gleich schwer sind|wenn eine Seite leer ist|wenn beide Schalen gleich groß sind|Dann steht der Balken waagrecht. Ist eine Seite schwerer, sinkt sie.|Denk an eine Wippe.
+Welche Form macht Brücken und Gerüste besonders stabil?|das Dreieck|das Viereck|der Kreis|Ein Dreieck aus Stäben lässt sich nicht verschieben. Ein Viereck schon.|Diese Form hat die wenigsten Ecken.
+Welche Brücke hat einen runden Bogen aus Steinen?|die Bogenbrücke|die Hängebrücke|die Balkenbrücke|Der Bogen leitet das Gewicht zur Seite an die Ufer. Schon die Römer bauten so.|Achte auf den ersten Teil des Wortes.
+Wie wird ein Blatt Papier als Brücke stabiler?|wenn du es wie eine Ziehharmonika faltest|wenn du es nass machst|wenn du es zerknüllst|Durch die Falten biegt sich das Papier nicht mehr so leicht durch.|Wellpappe hat innen auch so eine Form.
+Das schwere Kind sitzt auf der Wippe ganz außen. Wohin muss es für das Gleichgewicht?|näher zur Mitte|noch weiter nach außen|unter die Wippe|Je näher an der Mitte, desto weniger drückt sein Gewicht die Wippe hinunter.|Außen wirkt das Gewicht besonders stark.
+Was hat den Handbohrer oft ersetzt?|die Bohrmaschine|die Waschmaschine|der Staubsauger|Der Motor dreht den Bohrer. Das spart Kraft und Zeit.|Mit beiden macht man Löcher.
+Welches Bauwerk ist für seine Kultur berühmt und steht in Bayern?|Schloss Neuschwanstein|der Eiffelturm|das Kolosseum|König Ludwig II. ließ es im 19. Jahrhundert bauen. Der Eiffelturm steht in Paris, das Kolosseum in Rom.|Ein bayerischer König ließ es bauen.`), lines(`
+Ein großes Zahnrad treibt ein kleines an. Wie dreht sich das kleine?|schneller als das große|langsamer als das große|genauso schnell wie das große|Das kleine hat weniger Zähne und muss sich deshalb öfter drehen.|Welches Rad hat weniger Zähne?
+Wie hebst du einen schweren Stein am leichtesten?|mit einem langen Hebel|mit einem kurzen Hebel|ohne Hebel|Je länger der Hebel auf deiner Seite ist, desto weniger Kraft brauchst du.|Denk an die Wippe: Ganz außen brauchst du am wenigsten Kraft.
+Was ist typisch für die Arbeit in einer Fabrik?|Maschinen stellen viele gleiche Teile her|Jedes Stück ist ein Einzelstück|Alles wird von Hand genäht|Im Handwerk entstehen oft einzelne Stücke. In der Fabrik geht es schneller und in großer Menge.|Denk an tausend gleiche T-Shirts.
+Was macht eine Fachwerkbrücke so stabil?|viele Dreiecke aus Stäben|viele Kreise aus Draht|eine besonders glatte Farbe|Dreiecke verformen sich nicht. So trägt die Brücke viel und bleibt trotzdem leicht.|Suche die Form, die sich nicht verschieben lässt.
+In der Schleuder wird Wäsche fast trocken. Welche Kraft hilft?|die Fliehkraft|die Magnetkraft|die Muskelkraft|Beim schnellen Drehen wird das Wasser nach außen durch die Löcher gedrückt.|Denk an das Karussell: Wohin zieht es dich?
+Wozu hat ein Fahrrad eine Gangschaltung?|damit das Treten am Berg leichter wird|damit das Licht heller wird|damit die Reifen länger halten|Die Kette läuft über verschieden große Zahnräder.|Wann schaltest du?
+Was hat die Industrie bei der Kleidung verändert?|Maschinen nähen große Mengen in kurzer Zeit|Jedes Hemd wird von Hand gewebt|Kleidung gibt es nur noch vom Schneider|Früher nähte der Schneider jedes Stück einzeln.|Denk an schnell und viel.`)] },
+};
 
 // Schleichdiktat: Satz einprägen und aus dem Gedächtnis schreiben
 const DIKTAT = [`
@@ -572,7 +754,6 @@ const G = {
  wort(r, l, k) { const [w, a, b, c, bsp] = next(WORT[l - 1], k); return [{ ...pick(r, a, [b, c]), lang: 1, q: 'Was bedeutet das Wort?', big: w, hint: `Im Satz: ${bsp}`, loes: `${w}: ${a}` }]; },
  lesen(r, l, k) { const pool = l > 1 ? LESEN[l - 1].concat(LESEN[l - 2]) : LESEN[0], [ti, tx, ...f] = next(pool, k); return f.map(([q, a, ...w]) => ({ ...pick(r, a, w), lang: 1, titel: ti, story: tx, q, hint: 'Suche die Stelle im Text und lies sie noch einmal langsam.', loes: a })); },
  form(r, l, k) { const [q, a, b, c, h] = next(FORM[l - 1], k); return [{ ...pick(r, a, [b, c]), q, hint: h, loes: `${a}. ${h}` }]; },
- hsu(r, l, k) { const voll = [HSU[l - 1], HSU[0], HSU[1], HSU[2]].find(x => x.length), [q, a, b, c, h] = next(voll, k); return [{ ...pick(r, a, [b, c]), lang: 1, q, hint: 'Lies die Frage noch einmal genau. Was weißt du sicher?', loes: `${a}. ${h}` }]; },
  silben(r, l, k) { const w = next(SILBEN[l - 1], k); return [{ t: 'silben', q: 'Trenne das Wort in Silben. Tippe zwischen die Buchstaben.', w, hint: `Klatsche mit: Es sind ${w.split('-').length} Silben.`, loes: w }]; },
 
  // 1. Klasse
@@ -614,6 +795,9 @@ const G = {
  }
 };
 
+// Jede Stufe nimmt die Fragen der Nachbarstufe dazu, damit in einer Runde keine doppelt kommt.
+for (const id in HSU) G[id] = (r, l, k) => { const f = HSU[id].f, [q, a, b, c, h, tipp] = next(l === 1 ? [...f[0], ...f[1]] : l === 2 ? [...f[1], ...f[0], ...f[2]] : [...f[2], ...f[1]], k); return [{ ...pick(r, a, [b, c]), lang: 1, q, hint: tipp || 'Lies die Frage noch einmal genau. Was weißt du sicher?', loes: `${a}. ${h}` }]; };
+
 // Bereiche: Name | Fach | Spielname
 const B = {};
 for (const [id, n, f, sp] of lines(`
@@ -636,7 +820,6 @@ wort|Wortschatz|d|Wörterschatz
 lesen|Lesen und Antworten|d|Lese-Lichtung
 form|Zeitformen und Wortarten|d|Verwandlungskünstler
 silben|Silbentrennung|d|Silbensäge
-hsu|Heimat- und Sachunterricht|h|Forscherpfad
 anlaut|Laute hören|b|Buchstaben
 abc|Große und kleine Buchstaben|b|Buchstaben
 fehlt|Fehlende Buchstaben|b|Buchstaben
@@ -651,14 +834,16 @@ haus|Zahlen zerlegen|m|Zahlenhaus
 reihe|Zahlenreihe und Vergleich|m|Trikotnummern
 gesch|Rechengeschichten|m|Spielgeschichten`)) B[id] = { n, f, sp };
 
+for (const id in HSU) B[id] = { n: HSU[id].n, f: 'h', sp: HSU[id].n };
+
 // Startwerte je Kind stehen in kinder.js als "Bereich:Gewicht:Stufe". Höheres Gewicht = kommt öfter dran.
 const start = s => Object.fromEntries(s.split(' ').map(x => { const [i, g, l] = x.split(':'); return [i, { g: +g, l: +l }]; }));
 const PLAN = {};
 for (const k of (typeof KINDER === 'undefined' ? [] : KINDER)) {
  PLAN[k.id] = { ...k, s: start(k.start) };
- if (k.klasse === 4 && HSU.some(x => x.length)) PLAN[k.id].s.hsu = { g: 2, l: k.hsuStufe || 1 };
+ if (k.klasse === 4) for (const id in HSU) PLAN[k.id].s[id] = { g: 1, l: k.hsuStufe || 1 };
 }
 
-const api = { gen: it => G[it.s](rng(it.seed), it.l, it.k), B, PLAN, fmt, bank: { RS, BLITZ, DIKTAT, GROSS, ZEICHEN, SATZ, WORT, FORM, SILBEN, LESEN, BILD } };
+const api = { HSU, gen: it => G[it.s](rng(it.seed), it.l, it.k), B, PLAN, fmt, bank: { RS, BLITZ, DIKTAT, GROSS, ZEICHEN, SATZ, WORT, FORM, SILBEN, LESEN, BILD } };
 if (typeof module !== 'undefined') module.exports = api; else root.Inhalt = api;
 })(this);
