@@ -4,6 +4,7 @@ Lernspiel für die 1. und 4. Klasse. Läuft als einfache Webseite über GitHub P
 
 - `inhalt.js` Aufgaben, `app.js` Ablauf, `bilder.js` Zeichnungen, `style.css` und `zusatz.css` Aussehen
 - `kinder.js` Startprofile ohne Namen
+- `vorgaben.js` Punktwerte, Belohnungen, Bilder und Anlass
 - `firebase-config.js` Zugangswerte des Firebase-Projekts (nicht geheim)
 - `firestore.rules` Zugriffsregeln, in der Firebase-Konsole einfügen
 - `firebase-paket.js` ist aus `firebase-quelle.js` gebündelt: `npx esbuild firebase-quelle.js --bundle --minify --format=iife --outfile=firebase-paket.js`

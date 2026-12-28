@@ -160,7 +160,7 @@ textarea{min-height:170px;line-height:1.6;resize:vertical}
 .gesamt svg{width:34px;height:34px;color:#ff9d1c;flex:none;overflow:visible}.gesamt svg path{stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}.gesamt span{flex:1;text-align:left}.gesamt b{font:italic 900 34px/1 "Source Sans 3",Andika,sans-serif}.fuss .gesamt{font-size:19px;padding:6px 16px}.fuss .gesamt b{font-size:26px}.fuss .gesamt svg{width:26px;height:26px}
 .fächer{display:flex;gap:12px;flex-wrap:wrap}.fächer .haupt{flex:1 1 150px;min-height:84px;font-size:24px;padding-inline:8px;margin:6px 0 12px}.fächer .neben{flex:1;font:400 22px/1.1 "Permanent Marker",Grandstander,Andika,sans-serif;min-height:58px}
 .tafel{background:linear-gradient(#fdeee6,#fdf1ec);border:3px solid var(--ink);border-radius:26px;font-family:"Source Sans 3",Andika,sans-serif;font-weight:700}
-.original{position:relative}.original img{display:block;width:100%}.original b{position:absolute;left:49.6%;top:60.5%;transform:translate(-50%,-50%);font-family:"Source Sans 3",Andika,sans-serif;font-weight:900;font-style:italic;line-height:1;color:#2b0a45;letter-spacing:-.02em}
+.original{position:relative}.original img{display:block;width:100%}.original span{position:absolute;left:50.4%;top:25.8%;transform:translate(-50%,-50%) rotate(-5deg);font-family:"Permanent Marker",Andika,sans-serif;line-height:1;white-space:nowrap;color:#2f0a52}.original b{position:absolute;left:49.6%;top:60.5%;transform:translate(-50%,-50%);font-family:"Source Sans 3",Andika,sans-serif;font-weight:900;font-style:italic;line-height:1;color:#2b0a45;letter-spacing:-.02em}
 .tafel .lohn{gap:.9cqw;padding:1cqw 1.6cqw}.tafel .lohn>div{border:0;border-top:1.5px solid #e3d3f6;border-right:2px solid #d3b4f2;border-radius:0 99px 99px 0;background:none;grid-template-columns:18cqw minmax(0,1fr) 23cqw;gap:1.8cqw;padding:.5cqw 1cqw .6cqw 0;font-size:max(14px,3.3cqw);line-height:1.2}
 .tafel .lohn .bild{font-size:7cqw}.tafel .balken{border:0;height:max(9px,1.9cqw);margin-top:.6cqw}.tafel .rest{text-align:center;font-size:max(13px,3.2cqw);line-height:1.25}.tafel .rest .da{color:#12a012;font-weight:700}.tafel .rest .da svg{width:1.15em;height:1.15em;vertical-align:-.2em}.tafel .noch{color:#8a1fe0}
 .tafel .noten{font:italic 700 max(13px,2.7cqw)/1.35 "Source Sans 3",Andika,sans-serif;margin:1.4cqw 1.6cqw 2cqw;padding:1.6cqw 2cqw}.tafel .noten b{font-weight:900}
@@ -208,7 +208,5 @@ h1,.karte h2,.kinder b{font-style:normal;transform:skewX(-7deg);transform-origin
 .gruß{width:54px;height:54px}.ziel{grid-template:auto auto/1fr;align-content:start}.ziel .tiere{height:46vh;padding-top:14px}.nische{height:230px}}
 @media(min-width:641px){.nische>.tier{position:absolute;inset:16px 10px 8px;width:calc(100% - 20px);height:calc(100% - 24px);max-width:none;object-fit:contain;object-position:50% 100%}}
 
-.einr{max-width:860px;margin:0 auto 18px;text-align:center}.einr p{margin:6px 0 12px}.einr .haupt{margin:0 auto}
-.start .einr{position:relative;z-index:2;margin-top:-40px}.start .einr+.kinder{margin-top:0}
+.namen h2{padding-right:44px}.namen{max-width:560px;margin:0 auto 18px}.start .namen{position:relative;z-index:2;margin-top:-40px}.start .namen+.kinder{margin-top:0}
 .fassung{font-size:13px;color:var(--leise);margin:4px 0 0}.start .fassung{text-align:center}
-.start.leer{display:flex;flex-direction:column;justify-content:center}.start.leer .titel{position:static;background:none;clip-path:none;margin:0 auto;text-align:center}.start.leer .kinder,.start.leer .einr{margin-top:0}.start.leer .wahl{flex:none}

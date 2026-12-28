@@ -15,7 +15,6 @@ function anlass(d = new Date()) {
  if (t >= 1127) return 'advent'; if (t >= 1024 && t <= 1101) return 'halloween'; if (t >= 908 && t <= 925) return 'schulanfang';
  return t < 301 ? 'winter' : t < 601 ? 'fruehling' : t < 908 ? 'sommer' : 'herbst';
 }
-const szene = a => bild('s-' + a, 'szene', 'alt="Freundliches Schulhaus"');
 
 /* ---------- Logo: Pinselschrift mit gelbem Strich, wie in der Vorlage ---------- */
 const strich = (d, f) => `<path d="${d}" fill="${f}"/>`;
@@ -24,5 +23,5 @@ const logo = () => `<svg class="logo" viewBox="0 0 440 150" aria-hidden="true"><
 <path d="M362 98 Q368 66 366 44 L350 58 Q348 54 352 48 Q364 34 376 16 Q386 34 398 46 Q401 52 397 56 L383 44 Q383 68 377 99 Q370 104 362 98Z" fill="#7a3fb0"/>
 ${strich('M8 34 L26 46 L24 50 L5 41Z', '#7a3fb0')}${strich('M22 10 L36 30 L32 33 L15 16Z', '#f5b51b')}${strich('M408 28 L424 12 L429 17 L411 32Z', '#f5b51b')}${strich('M412 46 L434 38 L436 44 L413 51Z', '#7a3fb0')}</svg>`;
 const symbol = () => `<svg viewBox="0 0 128 128"><rect width="128" height="128" fill="#faeddb"/><path d="M18 104 Q60 95 112 98 Q82 106 26 115 Q42 107 62 106 Q38 106 18 104Z" fill="#f5b51b"/><g transform="skewX(-8)"><text x="25" y="91" font-size="66" font-family="Permanent Marker" fill="#2d1236" stroke="#2d1236" stroke-width="2">UP</text></g><path d="M92 40 Q95 30 94 24 L86 31 Q84 28 87 24 L98 9 L110 23 Q112 28 109 30 L102 24 Q103 32 100 41 Q96 44 92 40Z" fill="#7a3fb0"/><path d="M16 22 L30 36 L26 39 L11 27Z" fill="#f5b51b"/><path d="M36 11 L42 29 L37 30 L30 14Z" fill="#7a3fb0"/></svg>`;
-root.Bilder = { THEMA, ANLASS, anlass, szene, knopf, ziel, logo, symbol };
+root.Bilder = { THEMA, ANLASS, anlass, knopf, ziel, logo, symbol };
 })(this);
