@@ -50,7 +50,6 @@ p{margin:0}
 .schrank{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .schrank button{background:var(--hell);padding:6px 14px;font-size:16px}
 .schrank [aria-pressed=true]{background:var(--ink);color:#fff}
-.schrank button:disabled{opacity:.5;cursor:default}
 
 /* Aufgabe */
 .spiel{min-height:100%;display:grid;grid-template-rows:auto 1fr;max-width:900px;margin:0 auto;padding:10px max(2vw,12px) 14px;gap:10px}
@@ -168,3 +167,9 @@ textarea{min-height:170px;line-height:1.6;resize:vertical}
 .tafel .noten{font:italic 700 max(13px,2.7cqw)/1.35 "Source Sans 3",Andika,sans-serif;margin:1.4cqw 1.6cqw 2cqw;padding:1.6cqw 2cqw}.tafel .noten b{font-weight:900}
 @media(max-width:480px){.tafel .lohn{padding:4px 4px 4px 6px}.tafel .lohn>div{grid-template-columns:62px minmax(0,1fr) 84px;border-radius:0 40px 40px 0;padding:4px 8px 4px 0}.gesamt{font-size:21px}}
 .noten{text-wrap:balance}
+.leiste{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:#ffe588;color:var(--ink);border:2.5px solid var(--ink);border-radius:var(--rundk);padding:4px 14px;font:700 16px/1.2 "Source Sans 3",Andika,sans-serif;position:sticky;top:8px;z-index:3}
+.leiste svg{width:24px;height:24px;flex:none;color:#ff9d1c}.leiste b{white-space:nowrap;font-size:19px}.leiste .balken{flex:1;min-width:40px;height:10px;margin:0;background:#fff}.leiste span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spiel{grid-template-rows:auto auto 1fr}.spiel:not(:has(.leiste)){grid-template-rows:auto 1fr}.spiel .leiste{min-height:44px;background:#fff8dc}
+.ziel .leiste{position:static;max-width:520px;margin:0 auto 16px}
+.lager.team{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.lager.team .tafel{margin:0}.seite>.leiste{display:none}
+@media(max-width:640px){.seite>.leiste{display:flex;margin-bottom:14px}.lager.team{grid-template-columns:minmax(0,1fr)}.lager.team .tun{order:-1}.leiste{padding:4px 10px;gap:8px;font-size:14px}.leiste b{font-size:17px}}

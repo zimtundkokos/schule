@@ -282,40 +282,33 @@ const V = {
 <div class="fuss">${ICH.some(k => !sterne(k)) ? gesamt(ICH.find(k => !sterne(k))) : ''}${kind ? '<button class="klein" data-a="abmelden">Abmelden</button>' : ''}</div><p class="stand" id="stand" role="status">${STAND[speicher]}</p></div></div>`;
   },
   kind() {
-    const k = sicht.k, st = stand(k), n = tage(k), kid = PLAN[k].konto, g = guthaben(kid), nx = naechste(kid), et = ziel(), m = geschafft(k), st1 = sterne(k), alt = !st1 && liegt(k);
+    const k = sicht.k, st = stand(k), kid = PLAN[k].konto, g = guthaben(kid), et = ziel(), m = geschafft(k), st1 = sterne(k), alt = !st1 && liegt(k);
     const fächer = `<div class="fächer">${Object.keys(FACH).filter(f => Object.keys(PLAN[k].s).some(s => B[s].f === f)).map(f => `<button class="${st1 ? 'haupt' : 'neben'}" data-a="fach" data-v="${f}">${FACH[f]}</button>`).join('')}</div>`;
-    return `<div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück zur Startseite">${ik('rück')}</button><h1>Hallo ${esc(st.name)}!</h1><button class="rund" data-a="ton" aria-label="Automatisch vorlesen ${ton(k) ? 'ausschalten' : 'einschalten'}">${ik(ton(k) ? 'ohr' : 'stumm')}</button></div>
-<div class="lager"><div class="nische">${nische(th(k))}${figur(k)}</div><div class="tun">${sterne(k) ? '' : gesamt(k)}
+    return `<div class="seite"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück zur Startseite">${ik('rück')}</button><h1>Hallo ${esc(st.name)}!</h1><button class="rund" data-a="ton" aria-label="Automatisch vorlesen ${ton(k) ? 'ausschalten' : 'einschalten'}">${ik(ton(k) ? 'ohr' : 'stumm')}</button></div>${leiste(k)}
+<div class="lager${st1 ? '' : ' team'}">${st1 ? `<div class="nische">${nische(th(k))}${figur(k)}</div>` : tafel(kid)}<div class="tun">
 ${st1 ? `<div class="karte"><h2>Was möchtest du üben?</h2>${fächer}<p>Jede Runde hat ${PLAN[k].n} kurze Aufgaben und bringt einen Stern.</p></div>
 <div class="karte konto"><h2>Deine Sterne</h2><p><b class="zahl">${g.toLocaleString('de-DE')}</b> ${wort(g, 1)}</p>${reihe(g)}<button class="neben" data-a="konto" data-v="${kid}">Alle Sterne ansehen</button></div>` : `<div class="karte"><h2>Punkte sammeln</h2><div class="etappen" role="img" aria-label="${m} von ${et} geschafft">${Array.from({ length: et }, (_, i) => `<i class="${i < m ? 'da' : i === m ? 'jetzt' : ''}">${i < m ? ik('stern') : i + 1}</i>`).join('')}</div><p>${m >= et ? 'Für diese Woche ist alles geschafft. Am Montag geht es weiter.' : `${m ? `Diese Woche hast du ${m} von ${et} geschafft.` : `Diese Woche warten ${et} Aufgaben auf dich.`} Jede dauert etwa 8 bis 10 Minuten und bringt ${pt(ein.weg)}.`}</p>${m >= et ? '' : `<button class="haupt" data-a="mission">${alt ? 'Weitergehen' : 'Losgehen'}</button>`}</div>
-<div class="karte"><h2>Schulübungen</h2><p>Üben für gute Noten, so oft du magst. Hier gibt es keine Punkte.</p>${fächer}</div>
-${nx ? `<div class="karte konto"><h2>Nächste Belohnung</h2><div class="balken"><i style="width:${Math.max(0, g) * 100 / nx.p}%"></i></div><p>Noch ${nx.p - g} bis: ${esc(nx.t)}</p></div>` : ''}`}</div></div>
-<div class="karte" style="margin-top:18px"><h2>${th(k) === 'fussball' ? 'Dein Spieler' : 'Dein Kuscheltier'}</h2><div class="schrank">${Object.entries(THEMA[th(k)].wahl).map(([t, x]) => `<button data-a="tier" data-v="${t}" aria-pressed="${st.tier === t}">${x[0]}</button>`).join('')}</div><div class="schrank"><button data-a="acc" data-v="" aria-pressed="${!st.acc}">Ohne</button>${THEMA[th(k)].acc.map(([z, id, t]) => `<button data-a="acc" data-v="${id}" aria-pressed="${st.acc === id}" ${n < z ? 'disabled' : ''}>${t}${n < z ? ` (nach ${z} ${z === 1 ? 'Lerntag' : 'Lerntagen'})` : ''}</button>`).join('')}</div></div></div>`;
+<div class="karte"><h2>Schulübungen</h2><p>Üben für gute Noten, so oft du magst. Hier gibt es keine Punkte.</p>${fächer}</div>`}</div></div></div>`;
   },
   spiel() {
     const a = it();
-    return `<div class="spiel"><div class="oben"><button class="rund" data-a="pause" aria-label="Pause machen">${ik('zu')}</button><div class="pfad" role="img" aria-label="Aufgabe ${mis.i + 1} von ${mis.items.length}">${mis.items.map((_, i) => `<i class="${i < mis.i ? 'war' : ''}">${i === mis.i ? figur(a.kid) : ''}</i>`).join('')}${Bilder.ziel(th(a.kid))}</div><button class="rund" data-a="lies" aria-label="Vorlesen">${ik('ohr')}</button></div><div class="blatt">${mis.kids.length > 1 ? `<span class="wer">${esc(name(a.kid))} ist dran</span>` : ''}${a.w ? '<span class="wer">Noch einmal, jetzt klappt es!</span>' : ''}<p id="tonhinweis" class="frage" style="font-size:15px"></p>${körper()}</div></div>`;
+    return `<div class="spiel"><div class="oben"><button class="rund" data-a="pause" aria-label="Pause machen">${ik('zu')}</button><div class="pfad" role="img" aria-label="Aufgabe ${mis.i + 1} von ${mis.items.length}">${mis.items.map((_, i) => `<i class="${i < mis.i ? 'war' : ''}">${i === mis.i ? figur(a.kid) : ''}</i>`).join('')}${Bilder.ziel(th(a.kid))}</div><button class="rund" data-a="lies" aria-label="Vorlesen">${ik('ohr')}</button></div>${leiste(a.kid)}<div class="blatt">${mis.kids.length > 1 ? `<span class="wer">${esc(name(a.kid))} ist dran</span>` : ''}${a.w ? '<span class="wer">Noch einmal, jetzt klappt es!</span>' : ''}<p id="tonhinweis" class="frage" style="font-size:15px"></p>${körper()}</div></div>`;
   },
   ziel() {
-    const e = sicht, t = th(e.kids[0]), kid = PLAN[e.kids[0]].konto, g = guthaben(kid), nx = naechste(kid), st1 = sterne(e.kids[0]), hd = stand(e.kids[0]).d[tag()] || {};
-    const neuA = (hd.m || 0) + (hd.u || 0) + (hd.t || 0) === 1 && THEMA[t].acc.find(a => a[0] === tage(e.kids[0]));
+    const e = sicht, t = th(e.kids[0]), kid = PLAN[e.kids[0]].konto, g = guthaben(kid), st1 = sterne(e.kids[0]);
     return `<div class="ziel"><div class="bühne">${nische(t)}</div><div class="inhalt"><div class="tiere">${e.kids.map(k => figur(k, 'hüpf')).join('')}</div><h1>${e.plus ? `${pt(e.plus, st1)} geholt!` : 'Geschafft!'}</h1>
 <p>${e.gut ? `${e.gut} ${e.gut === 1 ? 'Aufgabe' : 'Aufgaben'} hast du ganz allein gelöst.` : ''} ${e.drang ? `Bei ${e.drang} bist du drangeblieben, bis es geklappt hat.` : ''}</p>
-${neuA ? `<p>Neu für ${t === 'fussball' ? 'deinen Spieler' : 'dein Kuscheltier'}: <b>${neuA[2]}</b></p>` : ''}
-${e.fach && !st1 ? '' : `<p>${st1 ? 'Du hast jetzt' : 'Kontostand:'} <b>${pt(g, st1)}</b></p>${st1 ? reihe(g) : nx ? `<div class="balken"><i style="width:${Math.max(0, g) * 100 / nx.p}%"></i></div><p>Noch ${nx.p - g} bis: ${esc(nx.t)}</p>` : ''}`}
+${st1 ? `<p>Du hast jetzt <b>${pt(g, 1)}</b></p>${reihe(g)}` : leiste(e.kids[0])}
 <button class="haupt" data-a="kind" data-v="${e.kids[0]}">Fertig</button></div></div>`;
   },
   konto() {
-    const id = sicht.id, g = guthaben(id), l = [...konten[id].bel].sort((a, b) => a.p - b.p), b = bilder[id], st1 = kSterne(id), team = imKonto(id).length > 1;
+    const id = sicht.id, g = guthaben(id), st1 = kSterne(id), team = imKonto(id).length > 1;
     const log = [...imKonto(id).filter(k => ICH.includes(k)).flatMap(k => (stand(k).log || []).map(x => ({ ...x, w: team ? `${name(k)}: ${x.w}` : x.w }))), ...konten[id].buch].sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 8);
-    const kopf = `<div class="seite"><div class="kopf"><button class="rund" data-a="${sicht.vonStart ? 'heim' : 'kind'}" data-v="${sicht.k}" aria-label="Zurück">${ik('rück')}</button><h1>${st1 ? 'Deine Sterne' : 'Gesamtpunkte'}</h1></div>`;
-    const zeilen = l.length ? `<div class="lohn">${l.map(x => `<div><span class="bild">${b.lohn?.[x.t] ? `<img src="${esc(b.lohn[x.t])}" alt="">` : esc(x.b || '⭐')}</span><div><b>${esc(x.t)}</b><div class="balken"><i style="width:${Math.max(0, Math.min(100, g * 100 / x.p))}%"></i></div></div><span class="rest"><b>${pt(x.p, st1)}</b><br>${g >= x.p ? `<span class="da">erreicht! ${ik('haken')}</span>` : `<span class="noch">noch ${(x.p - g).toLocaleString('de-DE')}</span>`}</span></div>`).join('')}</div>` : '';
+    const kopf = `<div class="seite"><div class="kopf"><button class="rund" data-a="${sicht.von === 'start' ? 'heim' : sicht.von === 'spiel' ? 'weiterspielen' : 'kind'}" data-v="${sicht.k}" aria-label="Zurück">${ik('rück')}</button><h1>${st1 ? 'Deine Sterne' : 'Gesamtpunkte'}</h1></div>`;
+    const zeilen = lohn(id);
     const zuletzt = log.length ? `<div class="karte"><h2>Zuletzt</h2>${log.map(x => `<p class="buchung"><span>${x.d.split('-').reverse().slice(0, 2).join('.')}. ${esc(x.w)}</span><b>${x.n > 0 ? '+' : ''}${x.n}</b></p>`).join('')}</div>` : '';
     if (st1) { const pokale = Math.floor(Math.max(0, g) / 10); return `${kopf}<div class="karte stand-gross"><b class="zahl">${g.toLocaleString('de-DE')}</b><span>${wort(g, 1)}</span>${reihe(g)}<p>${pokale ? `Du hast schon ${pokale} ${pokale === 1 ? 'Pokal' : 'Pokale'}! ` : ''}Noch ${pt(10 - Math.max(0, g) % 10, 1)} bis zum nächsten Pokal.</p>${pokale ? `<div class="pokale" aria-hidden="true">${ik('pokal').repeat(Math.min(pokale, 60))}</div>` : ''}</div>${zeilen ? `<div class="karte">${zeilen}</div>` : ''}${zuletzt}</div>`; }
-    const seite = (s, k) => `<div class="${s}">${b[s] ? `<img src="${esc(b[s])}" alt="">` : k ? figur(k) : ''}</div>`, [k1, k2] = imKonto(id);
-    const oben = b.kopf ? `<div class="original"><img src="${esc(b.kopf)}" alt="${esc(kontoName(id))}, ${pt(g)}, gemeinsames Guthaben"><b style="font-size:${g > 999 || g < -99 ? 12 : 15.6}cqw">${g.toLocaleString('de-DE')}</b></div>` : `<div class="oberteil">${seite('links', k1)}<div class="mitte"><span class="t1">${team ? 'TEAM' : ''}</span><span class="t2" style="font-size:min(5.4cqw,${Math.round(700 / imKonto(id).map(name).join(' & ').length) / 10}cqw)">${esc(imKonto(id).map(name).join(' & ').toUpperCase())}</span><span class="klecks"><b>${g.toLocaleString('de-DE')}</b><span>${wort(g)}</span></span><span class="t3">${team ? 'Gemeinsames Guthaben' : 'Guthaben'}</span></div>${seite('rechts', k2)}</div>`;
-    return `${kopf}<div class="tafel">${oben}
-${zeilen || '<p style="padding:20px;text-align:center">Hier stehen bald eure Belohnungen.</p>'}<p class="noten"><b>Notenbonus${team ? ' (für beide)' : ''}:</b> Note 1 = ${pt(ein.n1)} · Note 2 = ${pt(ein.n2)} · Note 3 = ${pt(ein.n3)}</p></div>${zuletzt}</div>`;
+    return `${kopf}${tafel(id)}${zuletzt}</div>`;
   },
   schranke() { return `<div class="seite" style="max-width:520px"><div class="kopf"><button class="rund" data-a="heim" aria-label="Zurück">${ik('rück')}</button><h1>Verwaltung</h1></div><form class="karte form" id="tor"><label>Kurze Kontrolle: Wie viel ist ${sicht.x} · ${sicht.y}?<input id="torwert" inputmode="numeric" autocomplete="off"></label><p id="torinfo" role="status"></p><button class="haupt">Öffnen</button></form></div>`; },
   punkte() {
@@ -392,8 +385,7 @@ const TU = {
   silbe(v) { const l = akt.ein, i = l.indexOf(+v); i < 0 ? l.push(+v) : l.splice(i, 1); zeichne(); },
   tile(v) { akt.ein.push(+v); zeichne(); }, 'zurück'(v) { akt.ein.splice(+v, 1); zeichne(); },
   blitz() { const m = akt; akt.phase = 'zeigen'; zeichne(); setTimeout(() => { if (akt !== m || akt.phase !== 'zeigen') return; akt.phase = 'tippen'; zeichne(); document.getElementById('blitz')?.focus(); }, akt.st.ms); },
-  tier(v) { ereignis(sicht.k, { t: 'set', f: 'tier', v }); zeichne(); }, acc(v) { ereignis(sicht.k, { t: 'set', f: 'acc', v }); zeichne(); },
-  konto(v) { geh({ n: 'konto', id: v, k: sicht.k || ICH.find(k => PLAN[k].konto === v), vonStart: sicht.n === 'start' }); }, punkte(v) { geh({ n: 'punkte', id: v || sicht.id || KONTEN[0] }); },
+  konto(v) { geh({ n: 'konto', id: v, k: sicht.k || (sicht.n === 'spiel' ? it().kid : sicht.kids?.[0]) || ICH.find(k => PLAN[k].konto === v), von: sicht.n }); }, weiterspielen() { geh({ n: 'spiel' }); }, punkte(v) { geh({ n: 'punkte', id: v || sicht.id || KONTEN[0] }); },
   buche(v) { const [n, w] = v.split('|'); buche(+n, w); }, storno(v) { const id = sicht.id, c = konten[id]; konto(id, { ...c, buch: c.buch.filter(b => b.i !== v) }); sicht.info = 'Buchung ist rückgängig gemacht.'; zeichne(); },
   loese(v) { const b = konten[sicht.id].bel.find(x => x.t === v); if (sicht.sicher !== v) { sicht.sicher = v; zeichne(); return; } sicht.sicher = null; buche(-b.p, `Eingelöst: ${b.t}`); },
   schranke() { if (db?.rolle?.admin) TU.tab(KIDS[0]); else geh({ n: 'schranke', x: 13 + Math.floor(Math.random() * 6), y: 14 + Math.floor(Math.random() * 5) }); },
@@ -408,6 +400,25 @@ const TU = {
   fokus(v) { ereignis(sicht.k, { t: 'ber', s: v, f: !bereich(stand(sicht.k), sicht.k, v).f }); zeichne(); },
   async kopiere() { const t = document.getElementById('bericht'), m = document.getElementById('kopiert'); try { await navigator.clipboard.writeText(t.value); m.textContent = 'Kopiert.'; } catch { t.focus(); t.select(); m.textContent = 'Der Text ist markiert, bitte von Hand kopieren.'; } }
 };
+// Belohnungen mit Balken
+function lohn(id) {
+  const g = guthaben(id), l = [...konten[id].bel].sort((a, b) => a.p - b.p), b = bilder[id], st1 = kSterne(id);
+  return l.length ? `<div class="lohn">${l.map(x => `<div><span class="bild">${b.lohn?.[x.t] ? `<img src="${esc(b.lohn[x.t])}" alt="">` : esc(x.b || '⭐')}</span><div><b>${esc(x.t)}</b><div class="balken"><i style="width:${Math.max(0, Math.min(100, g * 100 / x.p))}%"></i></div></div><span class="rest"><b>${pt(x.p, st1)}</b><br>${g >= x.p ? `<span class="da">erreicht! ${ik('haken')}</span>` : `<span class="noch">noch ${(x.p - g).toLocaleString('de-DE')}</span>`}</span></div>`).join('')}</div>` : '';
+}
+// Die große Punktegrafik
+function tafel(id) {
+  const g = guthaben(id), b = bilder[id], team = imKonto(id).length > 1;
+  const seite = (s, k) => `<div class="${s}">${b[s] ? `<img src="${esc(b[s])}" alt="">` : k ? figur(k) : ''}</div>`, [k1, k2] = imKonto(id);
+  const oben = b.kopf ? `<div class="original"><img src="${esc(b.kopf)}" alt="${esc(kontoName(id))}, ${pt(g)}, gemeinsames Guthaben"><b style="font-size:${g > 999 || g < -99 ? 12 : 15.6}cqw">${g.toLocaleString('de-DE')}</b></div>` : `<div class="oberteil">${seite('links', k1)}<div class="mitte"><span class="t1">${team ? 'TEAM' : ''}</span><span class="t2" style="font-size:min(5.4cqw,${Math.round(700 / imKonto(id).map(name).join(' & ').length) / 10}cqw)">${esc(imKonto(id).map(name).join(' & ').toUpperCase())}</span><span class="klecks"><b>${g.toLocaleString('de-DE')}</b><span>${wort(g)}</span></span><span class="t3">${team ? 'Gemeinsames Guthaben' : 'Guthaben'}</span></div>${seite('rechts', k2)}</div>`;
+  return `<div class="tafel">${oben}
+${lohn(id) || '<p style="padding:20px;text-align:center">Hier stehen bald eure Belohnungen.</p>'}<p class="noten"><b>Notenbonus${team ? ' (für beide)' : ''}:</b> Note 1 = ${pt(ein.n1)} · Note 2 = ${pt(ein.n2)} · Note 3 = ${pt(ein.n3)}</p></div>`;
+}
+// Kleine Leiste mit Punktestand und nächster Belohnung, ein Tipp öffnet die Grafik
+function leiste(k) {
+  if (sterne(k)) return '';
+  const id = PLAN[k].konto, g = guthaben(id), nx = naechste(id);
+  return `<button class="leiste" data-a="konto" data-v="${id}">${ik('stern')}<b>${pt(g)}</b>${nx ? `<span class="balken"><i style="width:${Math.max(0, g) * 100 / nx.p}%"></i></span><span>noch ${nx.p - g} bis ${esc(nx.t)}</span>` : ''}</button>`;
+}
 // Knopf zur großen Punktegrafik
 const gesamt = k => { const id = PLAN[k].konto; return `<button class="gesamt" data-a="konto" data-v="${id}">${ik('stern')}<span>Gesamtpunkte</span><b>${guthaben(id).toLocaleString('de-DE')}</b></button>`; };
 // Zehnerreihe Sterne bis zum nächsten Pokal
