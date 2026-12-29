@@ -20,7 +20,7 @@ Wal_|d|t|Verlängere das Wort: viele Wälder.
 Hun_|d|t|Verlängere das Wort: viele Hunde.
 Ber_|g|k|Verlängere das Wort: viele Berge.
 Kor_|b|p|Verlängere das Wort: viele Körbe.
-B_ume|äu|eu|Suche ein verwandtes Wort: der Baum.
+B_me|äu|eu|Suche ein verwandtes Wort: der Baum.
 H_nde|ä|e|Suche ein verwandtes Wort: die Hand.
 Sp_l|ie|i|Sprich langsam: Das i klingt lang.
 B_ne|ie|i|Sprich langsam: Das i klingt lang.
@@ -382,7 +382,7 @@ Bevor wir essen, waschen wir uns die Hände.|Zwischen den beiden Satzteilen mit 
 Sag mir bitte, wann der Zug fährt!|Vor dem Fragewort „wann“ steht ein Komma.`), lines(`
 Papa fragt: „Wo ist mein Schlüssel?“|Papa fragt „Wo ist mein Schlüssel?“|Papa fragt: Wo ist mein Schlüssel?|Nach dem Begleitsatz steht ein Doppelpunkt, die Rede steht in Anführungszeichen.
 „Ich habe Hunger“, sagt Mia.|„Ich habe Hunger.“ sagt Mia.|„Ich habe Hunger“ sagt Mia.|Steht der Begleitsatz hinten, trennt ihn ein Komma. Der Punkt in der Rede fällt weg.
-„Kommst du mit?“, fragt Ben.|„Kommst du mit“?, fragt Ben.|„Kommst du mit“ fragt Ben?|Das Fragezeichen gehört in die Rede, danach folgt ein Komma.
+„Kommst du mit?“, fragt Tom.|„Kommst du mit“?, fragt Tom.|„Kommst du mit“ fragt Tom?|Das Fragezeichen gehört in die Rede, danach folgt ein Komma.
 Lena ruft: „Pass auf!“|Lena ruft „Pass auf“!|Lena ruft, „Pass auf!“|Nach dem Begleitsatz steht ein Doppelpunkt.
 Der Hund, der dort sitzt, gehört uns.|Der Hund, der dort sitzt gehört uns.|Der Hund der dort sitzt, gehört uns.|Der eingeschobene Satz bekommt vorne und hinten ein Komma.
 „Hurra!“, jubelt das Team.|„Hurra“!, jubelt das Team.|„Hurra!“ jubelt das Team.|Das Ausrufezeichen bleibt in der Rede, danach folgt ein Komma.
@@ -505,7 +505,7 @@ const LESEN = [[
 ['Der verlorene Handschuh', 'Auf dem Schulweg entdeckt Sara einen roten Handschuh. Er liegt nass am Zaun vor dem Haus Nummer sieben. Sara hängt ihn an die Zaunspitze, damit man ihn gut sieht. Am nächsten Tag ist der Handschuh weg. Dafür klebt ein Zettel am Zaun: „Danke!“',
  ['Wohin hängt Sara den Handschuh?', 'an die Zaunspitze', 'an die Haustür', 'an ihren Ranzen'],
  ['Welche Antwort ist vollständig und passt: Warum hängt Sara den Handschuh auf?', 'Sara hängt ihn auf, damit man ihn gut sehen kann.', 'Damit sehen.', 'Der Handschuh ist rot und nass.']],
-['Pfannkuchen zu zweit', 'Ben und Opa backen Pfannkuchen. Ben rührt Mehl, Milch und Eier zusammen. Der erste Pfannkuchen bleibt in der Pfanne kleben, denn Opa hat das Öl vergessen. Beim zweiten klappt es. Den ersten bekommt der Hund.',
+['Pfannkuchen zu zweit', 'Tom und Opa backen Pfannkuchen. Tom rührt Mehl, Milch und Eier zusammen. Der erste Pfannkuchen bleibt in der Pfanne kleben, denn Opa hat das Öl vergessen. Beim zweiten klappt es. Den ersten bekommt der Hund.',
  ['Was hat Opa vergessen?', 'das Öl', 'die Milch', 'die Eier'],
  ['Welche Antwort ist vollständig und passt: Was passiert mit dem ersten Pfannkuchen?', 'Der erste Pfannkuchen klebt fest und der Hund bekommt ihn.', 'Der Hund.', 'Beim zweiten Pfannkuchen klappt es.']],
 ['Eine Spinne arbeitet', 'Eine Kreuzspinne baut ihr Netz meist in der Nacht. Zuerst spannt sie einen langen Faden wie eine Brücke. Danach zieht sie Fäden von der Mitte nach außen. Zum Schluss legt sie eine klebrige Spirale. Daran bleiben Mücken und Fliegen hängen.',
@@ -664,7 +664,7 @@ const uebertraege = (a, b) => { let n = 0, c = 0; while (b > 0 || c) { const x =
 const num = (a, o = {}) => ({ t: 'num', f: [{ a: String(a), nach: o.nach || '', vor: o.vor || '' }], ...o });
 const near = (r, n, ds) => ds.map(d => n + d).filter(x => x >= 0);
 
-const NAMEN = ['Emma', 'Jonas', 'Nura', 'Ben', 'Mia', 'Karim', 'Lea', 'Paul'];
+const NAMEN = ['Emma', 'Jonas', 'Nura', 'Tom', 'Mia', 'Karim', 'Lea', 'Paul'];
 const SACH = [
  r => { const n = ri(r, 3, 9), p = ri(r, 4, 9), N = one(r, NAMEN); return { story: `${N} kauft ${n} Hefte. Jedes Heft kostet ${p} €.`, frage: 'Wie viel kosten alle Hefte zusammen?', re: `${n} · ${p}`, fa: [`${n} + ${p}`, `${n + p} − ${p}`], z: n * p, e: '€', satz: x => `Alle Hefte kosten zusammen ${x} €.`, fs: x => [`${N} kauft ${x} Hefte.`, `Ein Heft kostet ${x} €.`] }; },
  r => { const k = ri(r, 3, 9), g = ri(r, 4, 9), t = k * g; return { story: `${t} Kinder bilden Gruppen. In jeder Gruppe sind ${k} Kinder.`, frage: 'Wie viele Gruppen gibt es?', re: `${t} : ${k}`, fa: [`${t} − ${k}`, `${t} · ${k}`], z: g, e: 'Gruppen', satz: x => `Es gibt ${x} Gruppen.`, fs: x => [`In jeder Gruppe sind ${x} Kinder.`, `Es sind ${x} Kinder.`] }; },

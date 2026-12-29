@@ -240,22 +240,31 @@ function beginne(k, f, ber) { const m = liegt(k, ber || f); if (m) { mis = m; me
 /* ---------- Vorlesen und Töne ---------- */
 const ton = k => LS.get('ton_' + k, klein(k));
 let claudeTts;
-// Die 1. Klasse hört eine natürliche Stimme aus fertigen Tondateien (stimme.js, ton/). Fehlt eine Datei oder das Netz, spricht das Gerät.
+// Vorgelesen wird mit fertigen Tondateien (stimme.js, ton/). Fehlt eine Datei oder das Netz, spricht das Gerät.
 const STILLE = 'data:audio/wav;base64,' + btoa('\x52\x49\x46\x46\x44\x03\x00\x00\x57\x41\x56\x45\x66\x6d\x74\x20\x10\x00\x00\x00\x01\x00\x01\x00\x40\x1f\x00\x00\x40\x1f\x00\x00\x01\x00\x08\x00\x64\x61\x74\x61\x20\x03\x00\x00' + '\x80'.repeat(800)), tonDatei = {};
-let tonSpieler = null, tonLauf = 0;
+let tonSpieler = null, tonLauf = 0, tonListe = null; // tonListe: Namen aller vorhandenen Dateien
+fetch('ton/liste.json').then(a => a.json()).then(l => { tonListe = new Set(l); }).catch(() => {});
 // iPhone und iPad erlauben Ton nur auf einem Spieler, der beim Tippen schon einmal lief.
-addEventListener('pointerup', () => { if (tonSpieler || !ICH.some(klein)) return; tonSpieler = new Audio(STILLE); tonSpieler.play().catch(() => {}); }, true);
+addEventListener('pointerup', () => { if (tonSpieler) return; tonSpieler = new Audio(STILLE); tonSpieler.play().catch(() => {}); }, true);
 const tonHolen = t => tonDatei[t] ??= fetch(`ton/${Stimme.datei(t)}.mp3`).then(a => { if (!a.ok) throw 0; return a.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { delete tonDatei[t]; return null; });
-async function spiele(text) {
-  const lauf = ++tonLauf, l = Stimme.teile(text), a = await Promise.all(l.map(tonHolen)); if (lauf !== tonLauf) return;
-  const p = tonSpieler ||= new Audio();
-  try {
-    if (a.includes(null)) throw 0;
-    for (const u of a) { await new Promise((ok, nein) => { p.onended = ok; p.onerror = nein; p.src = u; p.play().catch(nein); }); if (lauf !== tonLauf) return; await new Promise(x => setTimeout(x, 180)); if (lauf !== tonLauf) return; }
-  } catch { if (lauf === tonLauf) geräteStimme(l.join(' ')); }
+// Je Satz eine Liste von Tonstücken. In der 4. Klasse werden Sätze mit seltenen Zahlen aus mehreren Stücken zusammengesetzt.
+function tonStücke(text, kl, lösung) {
+  if (kl) return Stimme.teile(text).map(x => [x]);
+  const da = x => !tonListe || tonListe.has(Stimme.datei(x));
+  return Stimme.teile4(text, lösung).map(x => { const g = Stimme.worte(x); return da(g) ? [g] : Stimme.bausteine(x); });
 }
-const kleinDran = () => sicht.n === 'spiel' && mis && klein(it().kid);
-function sprich(text) { still(); return kleinDran() ? spiele(text) : geräteStimme(text); }
+async function sprich(text, lösung) {
+  still(); const lauf = tonLauf, l = tonStücke(text, sicht.n === 'spiel' && klein(it().kid), lösung), p = tonSpieler ||= new Audio(), pause = n => new Promise(x => setTimeout(x, n));
+  l.flat().slice(0, 12).forEach(tonHolen);
+  for (let i = 0; i < l.length; i++) {
+    try {
+      const a = await Promise.all(l[i].map(tonHolen)); if (lauf !== tonLauf) return; if (a.includes(null)) throw 0;
+      l[i + 3]?.forEach(tonHolen);
+      for (const u of a) { await new Promise((ok, nein) => { p.onended = ok; p.onerror = nein; p.src = u; p.play().catch(nein); }); if (lauf !== tonLauf) return; }
+    } catch { if (lauf === tonLauf) geräteStimme(l.slice(i).map(x => x.join(' ')).join(' ')); return; }
+    await pause(180); if (lauf !== tonLauf) return;
+  }
+}
 async function geräteStimme(text) {
   text = text.replace(/·/g, ' mal ').replace(/−/g, ' minus ').replace(/__/g, ' Lücke ').replace(/\u202f/g, '');
   const syn = window.speechSynthesis, v = syn?.getVoices().filter(x => /^de/i.test(x.lang));
@@ -271,7 +280,7 @@ let ac; function kling(gut) { if (LS.get('leise', false)) return; try { ac ??= n
 let akt = null; // {schritte, j, st, ein, versuch, hilfe, ergebnis, fertig}
 const leer = s => s.t === 'num' ? s.f.map(() => '') : s.t === 'col' ? s.rows.map(r => Array(r.length).fill('')) : s.t === 'gross' ? s.w.map(() => false) : s.t === 'order' || s.t === 'silben' ? [] : s.t === 'zeichen' ? { k: [], e: '' } : '';
 const it = () => mis.items[mis.i];
-function lade() { akt = { schritte: gen(it()), j: 0, schlecht: 2 }; schritt(); if (klein(it().kid)) for (const a of mis.items.slice(mis.i, mis.i + 2)) for (const s of gen(a)) [text(s), s.hint, s.loes].forEach(t => Stimme.teile(t).forEach(tonHolen)); }
+function lade() { akt = { schritte: gen(it()), j: 0, schlecht: 2 }; schritt(); const k = it().kid; if (ton(k)) for (const a of mis.items.slice(mis.i, mis.i + 2)) for (const s of gen(a).slice(0, 2)) [text(s), s.hint, s.loes].forEach((t, i) => tonStücke(t, klein(k), i === 2).flat().slice(0, 14).forEach(tonHolen)); }
 function schritt() {
   const s = akt.schritte[akt.j]; Object.assign(akt, { st: s, versuch: 0, hilfe: it().w > 1, fertig: null, weg: [], falsch: [], an: 0 });
   akt.ein = leer(s);
@@ -308,7 +317,7 @@ function prüfe(wahl) {
     akt.versuch = 1; akt.hilfe = true; if (wahl !== undefined) akt.weg.push(wahl); kling(false);
     if (akt.st.t === 'blitz') akt.phase = 'bereit';
     if (ton(it().kid)) sprich('Fast! Versuch es noch einmal. ' + akt.st.hint);
-  } else { akt.schlecht = 0; akt.fertig = { ok: false, t: 'Das schauen wir uns zusammen an.' }; if (ton(it().kid)) sprich(akt.st.loes); }
+  } else { akt.schlecht = 0; akt.fertig = { ok: false, t: 'Das schauen wir uns zusammen an.' }; if (ton(it().kid)) sprich(akt.st.loes, true); }
   zeichne();
 }
 function weiter() {
