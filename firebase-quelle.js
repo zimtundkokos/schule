@@ -37,6 +37,9 @@ else {
   const test = a => { if (cfg.test) connectAuthEmulator(a, 'http://127.0.0.1:9099', { disableWarnings: true }); return a; };
   test(auth); if (cfg.test) connectFirestoreEmulator(fs, '127.0.0.1', 8080);
 
+  // Ein Zugang gehört zu genau einem Kind. Stehen aus früheren Fassungen mehrere darin, zählt das Kind, dessen Name im Anmeldenamen steckt.
+  const eigenes = (login, namen) => { const n = kurz(login), l = Object.keys(namen).filter(k => namen[k] && kurz(namen[k]).length > 1 && n.includes(kurz(namen[k]))); return l.length === 1 ? l[0] : null; };
+
   /* ---------- Zugänge verwalten, nur für den Admin ---------- */
   // Eine zweite, kurzlebige Verbindung, damit der Admin selbst angemeldet bleibt.
   const zweit = async f => { const a = initializeApp(cfg, 'zweit' + Date.now()); try { return await f(test(initializeAuth(a, { persistence: inMemoryPersistence }))); } finally { await deleteApp(a); } };
@@ -48,6 +51,7 @@ else {
   const wahlwort = v => { const p = (v || '').trim(); if (!p) return passwort(); if (p.length < 6) throw fehler('Das Passwort ist zu kurz. Es braucht mindestens 6 Zeichen.'); if (p.length > 60) throw fehler('Das Passwort ist zu lang. Es darf höchstens 60 Zeichen haben.'); return p; };
   const schwach = e => /weak-password|password-does-not-meet/.test(e.code) ? fehler('Firebase nimmt dieses Passwort nicht an. Bitte nimm ein längeres.') : e;
   const verwaltung = {
+    eigenes,
     async liste() {
       const [z, r] = await Promise.all([getDocs(collection(fs, 'zugaenge')), getDocs(collection(fs, 'rollen'))]), R = Object.fromEntries(r.docs.map(x => [x.id, x.data()]));
       return z.docs.map(x => ({ id: x.id, ...x.data(), kinder: R[x.id]?.kinder || [], aktiv: !!R[x.id]?.aktiv })).sort((a, b) => a.name.localeCompare(b.name));
@@ -93,10 +97,15 @@ else {
     try { await getDoc(doc(fs, 'zugaenge', u.uid)); admin = true; }
     catch (e) { if (e.code !== 'permission-denied') { const alt = JSON.parse(localStorage.getItem('bh_rolle') || 'null'); if (alt) start(alt); else zeige(false, true, 'Keine Verbindung. Bitte prüfe das Internet und öffne die App noch einmal.'); return; } }
     if (admin) { start({ admin: true, kinder: alle(KINDER) }); return; }
-    onSnapshot(doc(fs, 'rollen', u.uid), s => {
+    onSnapshot(doc(fs, 'rollen', u.uid), async s => {
       const r = s.data(); if (!r && s.metadata.fromCache) return;
       if (!r?.aktiv || !r.kinder?.length) { zeige(false, true, 'Dieser Zugang ist gerade nicht freigegeben.'); return; }
       const alt = localStorage.getItem('bh_rolle'), neu = { admin: false, kinder: [...r.kinder].sort() };
+      if (neu.kinder.length > 1) {
+        const namen = {}; await Promise.all(neu.kinder.map(async k => { try { namen[k] = JSON.parse((await getDoc(doc(fs, 'kinder', k))).data().json).name; } catch {} }));
+        const k = eigenes(u.email.split('@')[0], namen), vor = JSON.parse(alt || 'null');
+        if (k) neu.kinder = [k]; else if (vor && !vor.admin && vor.kinder.length === 1 && neu.kinder.includes(vor.kinder[0])) neu.kinder = vor.kinder;
+      }
       if (los && alt !== JSON.stringify(neu)) { localStorage.setItem('bh_rolle', JSON.stringify(neu)); location.reload(); return; }
       start(neu);
     }, () => zeige(false, true, 'Dieser Zugang ist gerade nicht freigegeben.'));

@@ -100,12 +100,22 @@ async function verbinden() {
     if (s.metadata.fromCache || s.metadata.hasPendingWrites) return;
     clearTimeout(uhr);
     basis[k] = s.exists ? { ...neu(k), ...kopie(s.data()) } : neu(k); LS.set('st_' + k, basis[k]); delete cache[k];
-    bereit[k] = true; status('ok'); sichern(k); ruhig();
+    bereit[k] = true; zugängeOrdnen(); status('ok'); sichern(k); ruhig();
   }, aus);
   const lies = (p, f) => db.doc(p).onSnapshot(s => { if (s.metadata.fromCache || s.metadata.hasPendingWrites || notizen.some(n => n.p === p)) return; f(s.exists ? kopie(s.data()) : null); ruhig(); }, aus);
   for (const id of KONTEN) lies('konten/' + id, v => { konten[id] = { ...LEER, ...v }; geladen[id] = true; LS.set('k_' + id, konten[id]); });
   notizenSichern();
   if (db.rolle) { for (const k of ICH) if (!sterne(k)) db.doc(`kinder/${k}/lesen/training`).onSnapshot(s => { if (s.metadata.fromCache || s.metadata.hasPendingWrites) return; trAblage[k] = s.exists ? s.data().s : null; if (!db.rolle.admin && trAblage[k]) trSchlüssel[k] = trAblage[k]; trainingÖffnen(); }, () => {}); trainingLaden(); }
+}
+// Jeder Zugang gehört zu genau einem Kind. Öffnet der Admin die App, wird das bei älteren Zugängen berichtigt. Was nicht eindeutig ist, steht auf seiner Startseite.
+let doppelt = [], geordnet = false;
+async function zugängeOrdnen() {
+  if (geordnet || !db?.rolle?.admin || !Z() || !ICH.every(k => bereit[k])) return; geordnet = true;
+  try {
+    const namen = Object.fromEntries(ICH.map(k => [k, name(k)]));
+    for (const z of await Z().liste()) if (z.kinder.length > 1) { const k = Z().eigenes(z.name, namen); if (k && z.kinder.includes(k)) await Z().ändern(z.id, { kinder: [k] }); else doppelt.push(z); }
+    ruhig();
+  } catch { geordnet = false; }
 }
 // Nur Ansichten neu zeichnen, in denen niemand gerade tippt oder rechnet
 const ruhig = () => { if (['start', 'kind', 'konto', 'eltern', 'punkte'].includes(sicht.n) && !(app.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) zeichne(); };
@@ -404,7 +414,7 @@ const V = {
   start() {
     const kind = db?.rolle && !db.rolle.admin, a = ein.anlass === 'auto' || !ANLASS[ein.anlass] ? anlass() : ein.anlass;
     return `<div class="start"><div class="bühne"><img class="szene" src="${ein.startbild}" alt="Schulweg mit Schulhaus"></div><div class="titel"><h1 aria-label="LevelUp">${Bilder.logo()}</h1><p>${ANLASS[a]}</p></div>
-<div class="wahl">${hinweis()}<div class="kinder" style="--n:${ICH.length}">${ICH.map(k => `<button data-a="kind" data-v="${k}">${figur(k)}<b>${esc(name(k))}</b></button>`).join('')}</div>${wochenblick()}
+<div class="wahl">${hinweis()}${doppelt.length ? `<div class="karte namen"><h2>Bitte Zugang zuordnen</h2><p>${esc(doppelt.map(z => z.name).join(', '))}: Hier sind mehrere Kinder eingetragen. Tippe in der Liste das richtige Kind an.</p><button class="haupt" data-a="zugang">Zugänge öffnen</button></div>` : ''}<div class="kinder" style="--n:${ICH.length}">${ICH.map(k => `<button data-a="kind" data-v="${k}">${figur(k)}<b>${esc(name(k))}</b></button>`).join('')}</div>${wochenblick()}
 <div class="fuss">${ICH.some(k => !sterne(k)) ? gesamt(ICH.find(k => !sterne(k))) : ''}${kind ? '<button class="klein" data-a="abmelden">Abmelden</button>' : '<button class="verwaltung" data-a="schranke">Verwaltung</button>'}</div><p class="stand" id="stand" role="status">${STAND[speicher]}</p>${fassung()}</div></div>`;
   },
   kind() {
@@ -618,7 +628,7 @@ const TU = {
   abmelden() { window.abmelden(); },
   zugang() { geh({ n: 'zugang', wahl: [], liste: null }); ztun(async () => ''); },
   zwahl(v) { const n = document.getElementById('z_name').value, pw = document.getElementById('z_pass').value; const auto = !n || sicht.wahl.some(x => name(x) === n); sicht.wahl = [v]; zeichne(); document.getElementById('z_name').value = auto ? name(v) : n; document.getElementById('z_pass').value = pw; },
-  zprofil(v) { const [id, k] = v.split('|'), z = sicht.liste.find(x => x.id === id), neu = z.kinder.includes(k) ? z.kinder.filter(x => x !== k) : [...z.kinder, k]; ztun(() => Z().ändern(id, { kinder: neu }).then(() => 'Gespeichert.')); },
+  zprofil(v) { const [id, k] = v.split('|'), z = sicht.liste.find(x => x.id === id), neu = [k]; ztun(() => Z().ändern(id, { kinder: neu }).then(() => { doppelt = doppelt.filter(x => x.id !== id); return `Gespeichert. ${z.name} sieht jetzt nur ${name(k)}.`; })); },
   zsperre(v) { const z = sicht.liste.find(x => x.id === v); ztun(() => Z().ändern(v, { aktiv: !z.aktiv }).then(() => z.aktiv ? `${z.name} ist gesperrt.` : `${z.name} ist wieder frei.`)); },
   zpass(v) { sicht.pw = sicht.pw === v ? null : v; zeichne(); document.getElementById('z_neu')?.focus(); },
   zvor(v) { document.getElementById(v).value = Z().vorschlag(); },
