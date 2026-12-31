@@ -33,11 +33,12 @@ function anwenden(st, k, e) {
       if (u.length === up && u.every(x => x[0] === 2) && new Set(u.map(x => x[2])).size > 1 && b.l < 3) { b.l++; b.c = 0; }
       else if (d.length === 4 && d.filter(x => x[0] === 0 || x[3]).length > 2 && b.l > 1) { b.l--; b.c = 0; }
     }
+    if (e.v) b.v = [...(b.v || []).filter(x => x !== e.v), e.v].slice(-600); // schon gesehene feste Aufgaben, die letzte hinten
     st.s[e.s] = b;
     if (e.f && !e.w) fehler(st, e);
   }
   else if (e.t === 'pr') {
-    const { f, n, z, m, g, b, a, l } = e; st.pr = [...(st.pr || []), { d: e.d, f, n, z, m, g, b, a }].slice(-12); st.prn = { ...st.prn, [f]: n + 1 }; st.prf = '';
+    const { f, n, z, m, g, b, a, l } = e; st.pr = [...(st.pr || []), { d: e.d, f, n, z, m, g, b, a }].slice(-16); st.prn = { ...st.prn, [f]: n + 1 }; st.prf = (st.prf || '').replace(f, '');
     for (const x of e.x) fehler(st, { o: 0, s: 'p' + f, l, d: e.d, f: x });
   }
   else if (e.t === 'fweg') st.f = (st.f || []).filter(x => x.i !== e.f);
@@ -50,7 +51,7 @@ function anwenden(st, k, e) {
 // Jeder Eintrag: i Kennung der Frage, s Bereich, l Stufe, k Nummer, r Startwert, d fällig ab, z wie oft sie schon allein gelang.
 function fehler(st, e) {
   const alt = (st.f || []).find(x => x.i === e.f.i), rest = (st.f || []).filter(x => x !== alt);
-  if (e.o === 0) st.f = [...rest, { i: e.f.i, s: e.s, l: e.l, k: e.f.k, r: e.f.r, d: spaeter(e.d, 3), z: 0 }].slice(-150);
+  if (e.o === 0) st.f = [...rest, { i: e.f.i, s: e.s, l: e.l, k: e.f.k, r: e.f.r, ...(e.f.v ? { v: e.f.v } : {}), d: spaeter(e.d, 3), z: 0 }].slice(-150);
   else if (alt && e.d >= alt.d) {
     if (e.o === 1) st.f = [...rest, { ...alt, d: spaeter(e.d, 3) }];
     else if (alt.z) { st.f = rest; st.fg = (st.fg || 0) + 1; }
@@ -199,9 +200,13 @@ function gewicht(k, s) {
   if (s === 'lesen' && letzte && letzte >= vorTagen(1)) g *= .1;
   return g;
 }
-function aufgabe(k, s, extra = 0) {
-  const b = bereich(stand(k), k, s), gesamt = b.n[0] + b.n[1] + b.n[2];
-  return { kid: k, s, l: b.l, k: gesamt + extra + PLAN[k].versatz + Object.keys(B).indexOf(s) * 7, seed: Math.floor(Math.random() * 1e9) };
+// Feste Aufgaben (Deutsch, HSU, Sachaufgaben): zuerst, was das Kind noch nie hatte, die neueste Lieferung vorneweg. Ist alles schon einmal dran gewesen, kommt das, was am längsten her ist.
+function aufgabe(k, s, extra = 0, schon = []) {
+  const b = bereich(stand(k), k, s), gesamt = b.n[0] + b.n[1] + b.n[2], a = { kid: k, s, l: b.l, k: gesamt + extra + PLAN[k].versatz + Object.keys(B).indexOf(s) * 7, seed: Math.floor(Math.random() * 1e9) };
+  const alle = Inhalt.vorrat(s, b.l); if (!alle) return a;
+  const v = alle.filter(x => !schon.some(y => y.s === s && y.v === x.v)), sah = b.v || [], frisch = v.filter(x => !sah.includes(x.v)), neu = Math.max(...frisch.map(x => x.b));
+  const wahl = frisch.length ? frisch.filter(x => x.b === neu) : v.sort((x, y) => sah.indexOf(x.v) - sah.indexOf(y.v)).slice(0, Math.max(1, Math.ceil(v.length / 4))), x = wahl[Math.floor(Math.random() * wahl.length)];
+  return x ? { ...a, k: x.k, v: x.v } : a;
 }
 const FACH = { b: 'Buchstaben', l: 'Lesen', m: 'Mathe', d: 'Deutsch', h: 'HSU' };
 const kennung = a => { const t = gen(a)[0], x = [a.s, t.story, t.q, t.big, t.pic, t.w, t.s, t.t === 'pick' ? t.opts[t.a] : t.a, t.f?.map(f => f.a), t.haus].join('|'); let h = 5381; for (const c of x) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
@@ -210,15 +215,15 @@ function fällig(k, nur, ber, n) {
   const out = [];
   for (const x of (stand(k).f || []).filter(x => x.d <= tag() && (!nur || B[x.s]?.f === nur) && (!ber || x.s === ber)).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0)) {
     if (out.length >= n) break;
-    const a = { kid: k, s: x.s, l: x.l, k: x.k, seed: x.r, f: 1 };
-    try { if (PLAN[k].s[x.s] && kennung(a) !== x.i) { a.k = Array.from({ length: 200 }, (_, i) => i).find(i => kennung({ ...a, k: i }) === x.i); } } catch { a.k = undefined; }
+    const a = { kid: k, s: x.s, l: x.l, k: x.k, seed: x.r, v: x.v, f: 1 };
+    try { if (PLAN[k].s[x.s] && kennung(a) !== x.i) { a.v = undefined; a.k = Array.from({ length: Math.max(200, Inhalt.vorrat(x.s, x.l)?.length || 0) }, (_, i) => i).find(i => kennung({ ...a, k: i }) === x.i); } } catch { a.k = undefined; }
     if (PLAN[k].s[x.s] && a.k !== undefined) out.push(a); else ereignis(k, { t: 'fweg', f: x.i });
   }
   return out;
 }
 function wähle(k, n, nur, ber) {
   const ids = Object.keys(PLAN[k].s).filter(s => !B[s].nur && (!ber || s === ber)), out = [], zahl = {}, max = Math.max(2, Math.ceil(n / ids.filter(s => B[s].f === nur).length)), warm = nur ? ids.filter(s => B[s].f === nur).sort((a, b) => gewicht(k, b) - gewicht(k, a))[0] : 'kopf';
-  const nimm = s => { out.push(aufgabe(k, s, zahl[s] || 0)); zahl[s] = (zahl[s] || 0) + 1; };
+  const nimm = s => { out.push(aufgabe(k, s, zahl[s] || 0, out)); zahl[s] = (zahl[s] || 0) + 1; };
   nimm(warm);
   while (out.length < n) {
     const fach = nur ? nur : ids.some(s => B[s].f === 'h') && out.length === n - 1 - (n % 2 ? 0 : 1) ? 'h' : out.length % 2 ? 'd' : 'm';
@@ -324,7 +329,7 @@ function weiter() {
   still();
   if (akt.j < akt.schritte.length - 1) { akt.j++; schritt(); zeichne(); vorlesen(); return; }
   const a = it(), o = akt.schlecht;
-  if (!a.w) ereignis(a.kid, { t: 'a', s: a.s, o, l: a.l, f: { i: kennung(a), k: a.k, r: a.seed } }); else if (o) ereignis(a.kid, { t: 'a', s: a.s, o: 1, l: a.l, w: 1 });
+  if (!a.w) ereignis(a.kid, { t: 'a', s: a.s, o, l: a.l, v: a.v, f: { i: kennung(a), k: a.k, r: a.seed, v: a.v } }); else if (o) ereignis(a.kid, { t: 'a', s: a.s, o: 1, l: a.l, w: 1 });
   if (o) mis.out.push(a.w ? 1 : o);
   // Dieselbe Frage kommt so lange wieder, bis das Kind sie selbst richtig löst. Ab der zweiten Wiederholung steht die Hilfe gleich da.
   else { mis.extra++; mis.items.push({ ...a, w: (a.w || 0) + 1 }); }
@@ -486,7 +491,7 @@ ${st1 ? `<p>Du hast jetzt <b>${pt(g, 1)}</b></p>${reihe(g)}` : leiste(e.kids[0])
   },
   pstart() {
     const k = sicht.k, f = sicht.f, admin = sicht.von === 'eltern' || db?.rolle?.admin;
-    return `<div class="seite schmal"><div class="kopf"><button class="rund" data-a="${sicht.von === 'eltern' ? 'tab' : 'kind'}" data-v="${k}" aria-label="Zurück">${ik('rück')}</button><h1>Übungsprobe ${FACH[f]}</h1></div><div class="karte regeln"><h2>So läuft es</h2><ul><li>Du hast <b>${ein.probe[f]} Minuten</b> Zeit. Oben siehst du, wie viel davon noch übrig ist.</li><li>${f === 'm' ? 'Leg dir <b>Papier und Stift</b> zum Rechnen bereit. Einen Taschenrechner benutzt du nicht.' : 'Lies den Text zuerst in Ruhe durch. Du kannst bei jeder Frage dazu wieder nachlesen.'}</li><li>Es gibt keine Hilfen, und du erfährst nicht gleich, was richtig ist. Das ist bei einer Probe normal.</li><li>Du darfst Fragen überspringen und später zurückkommen. Tippe dazu oben auf die Nummer.</li><li>Such dir einen ruhigen Platz. Die Uhr läuft weiter, auch wenn du die App schließt.</li></ul>${admin ? '<p class="hinweis"><b>Vorschau:</b> Bei dir wird nichts gespeichert. Das Kind bekommt später andere Zahlen, aber dieselbe Art von Aufgaben.</p>' : ''}<button class="haupt" data-a="plos">${admin ? 'Vorschau starten' : 'Ich bin bereit'}</button></div></div>`;
+    return `<div class="seite schmal"><div class="kopf"><button class="rund" data-a="${sicht.von === 'eltern' ? 'tab' : 'kind'}" data-v="${k}" aria-label="Zurück">${ik('rück')}</button><h1>Übungsprobe ${FACH[f]}</h1></div><div class="karte regeln"><p class="pziel">Damit übst du für den <b>${zielTest(k)}</b>.</p><h2>So läuft es</h2><ul><li>Du hast <b>${ein.probe[f]} Minuten</b> Zeit. Oben siehst du, wie viel davon noch übrig ist.</li><li>${f === 'm' ? 'Leg dir <b>Papier und Stift</b> zum Rechnen bereit. Einen Taschenrechner benutzt du nicht.' : 'Lies den Text zuerst in Ruhe durch. Du kannst bei jeder Frage dazu wieder nachlesen.'}</li><li>Es gibt keine Hilfen, und du erfährst nicht gleich, was richtig ist. Das ist bei einer Probe normal.</li><li>Du darfst Fragen überspringen und später zurückkommen. Tippe dazu oben auf die Nummer.</li><li>Such dir einen ruhigen Platz. Die Uhr läuft weiter, auch wenn du die App schließt.</li></ul>${admin ? '<p class="hinweis"><b>Vorschau:</b> Bei dir wird nichts gespeichert. Das Kind bekommt später andere Zahlen, aber dieselbe Art von Aufgaben.</p>' : ''}<button class="haupt" data-a="plos">${admin ? 'Vorschau starten' : 'Ich bin bereit'}</button></div></div>`;
   },
   probe() {
     const n = probe.l.length, offen = probe.l.filter((_, i) => !beantwortet(i)).length;
@@ -496,8 +501,8 @@ ${st1 ? `<p>Du hast jetzt <b>${pt(g, 1)}</b></p>${reihe(g)}` : leiste(e.kids[0])
     const s = akt.st, q = körper(), t = s.story ? q.indexOf('</div>') + 6 : 0;
     return `<div class="spiel probe">${kopf}${leiste}<div class="blatt${s.story ? ` geteilt${probe.f === 'd' ? ' lang' : ''}` : ''}">${s.story ? `<div class="links">${q.slice(0, t)}</div><div class="rechts">${q.slice(t)}</div>` : q}</div><div class="knöpfe"><button class="neben" data-a="pgeh" data-v="-1" ${probe.i ? '' : 'disabled'}>Zurück</button><button class="haupt" data-a="pgeh" data-v="1">${probe.i === n - 1 ? 'Zum Ende' : 'Weiter'}</button></div></div>`;
   },
-  pab() { return `<div class="ziel"><div class="tiere">${figur(sicht.k, '', 'ganz')}</div><div class="inhalt"><h1>Abgegeben!</h1><p>${sicht.zeit ? 'Die Zeit ist um, deine Probe ist abgegeben.' : 'Deine Probe ist abgegeben.'} Sie wird jetzt in Ruhe angeschaut. Mach erst einmal eine Pause.</p><button class="haupt" data-a="kind" data-v="${sicht.k}">Fertig</button></div></div>`; },
-  pzeig() { return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="tab" data-v="${sicht.k}" aria-label="Zurück">${ik('rück')}</button><h1>Auswertung</h1></div><p>So sieht die Auswertung nach einer Probe aus. Diese Vorschau ist nicht gespeichert.</p>${auswertung(sicht.p)}</div></div>`; },
+  pab() { return `<div class="ziel"><div class="tiere">${figur(sicht.k, '', 'ganz')}</div><div class="inhalt"><h1>Abgegeben!</h1><p>${sicht.zeit ? 'Die Zeit ist um, deine Probe ist abgegeben.' : 'Deine Probe ist abgegeben.'} Du hast damit für den ${zielTest(sicht.k)} geübt. Sie wird jetzt in Ruhe angeschaut. Mach erst einmal eine Pause.</p><button class="haupt" data-a="kind" data-v="${sicht.k}">Fertig</button></div></div>`; },
+  pzeig() { return `<div class="eltern"><div class="seite"><div class="kopf"><button class="rund" data-a="${sicht.von === 'eltern' ? 'tab' : 'kind'}" data-v="${sicht.k}" aria-label="Zurück">${ik('rück')}</button><h1>Auswertung</h1></div><p>So sieht die Auswertung nach einer Probe aus. Diese Vorschau ist nicht gespeichert.</p>${auswertung(sicht.p)}</div></div>`; },
   eltern() {
     const k = sicht.k, st = stand(k), z = s => bereich(st, k, s);
     const zeile = s => { const b = z(s), h = b.h.slice(-10), a = [x => x[0] === 2, x => x[0] === 1 && !x[3], x => x[3], x => !x[0]].map(f => h.filter(f).length); return `<div class="ber"><div><b>${B[s].n}</b><small>${einschätzung(b)}${b.h.length ? `, zuletzt ${b.h.at(-1)[2].split('-').reverse().slice(0, 2).join('.')}.` : ''}</small></div><div><div class="anteil" role="img" aria-label="${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} nach Wiederholung, ${a[3]} noch nicht">${h.length ? `<i style="width:${a[0] * 100 / h.length}%;background:#2c8a4b"></i><i style="width:${a[1] * 100 / h.length}%;background:#ffc83d"></i><i style="width:${a[2] * 100 / h.length}%;background:#e98a3c"></i><i style="width:${a[3] * 100 / h.length}%;background:#d8442f"></i>` : ''}</div><small>${h.length ? `${a[0]} allein, ${a[1]} mit Hilfe, ${a[2]} nach Wiederholung, ${a[3]} noch nicht` : 'noch keine Aufgaben'}</small></div><select id="st_${s}" data-stufe="${s}" aria-label="Stufe ${B[s].n}">${[1, 2, 3].map(l => `<option value="${l}" ${b.l === l ? 'selected' : ''}>Stufe ${l}</option>`).join('')}</select><button data-a="fokus" data-v="${s}" aria-pressed="${!!b.f}">${b.f ? 'Schwerpunkt' : 'Öfter üben'}</button></div>`; };
@@ -524,8 +529,8 @@ function probeLiegt(k) { const p = LS.get(probeSchlüssel(k), null); if (!p) ret
 function probeMerken() { probe.ein[probe.i] = akt.ein; if (!probe.vorschau) { const { l, ...p } = probe; LS.set(probeSchlüssel(p.k), p); } }
 function probeFrage() { const s = probe.l[probe.i]; akt = { probe: 1, st: s, ein: probe.ein[probe.i], falsch: [], weg: [], an: 0, fertig: null, hilfe: false }; }
 function probeAuf(p) { probe = p; probeFrage(); geh({ n: 'probe', k: p.k }); }
-function probeStart(k, f, vorschau) {
-  const p = { k, art: PLAN[k].probe, f, n: stand(k).prn?.[f] || 0, seed: Math.floor(Math.random() * 1e9), z: Date.now(), i: 0, vorschau };
+function probeStart(k, f, vorschau, von) {
+  const p = { k, art: PLAN[k].probe, f, n: stand(k).prn?.[f] || 0, seed: Math.floor(Math.random() * 1e9), z: Date.now(), i: 0, vorschau, von };
   p.l = Inhalt.probe({ art: p.art, fach: f, nr: p.n, seed: p.seed }); p.ein = p.l.map(leer); probeAuf(p); probeMerken();
 }
 const rest = p => Math.max(0, p.z + ein.probe[p.f] * 6e4 - Date.now()), restzeit = () => { const s = Math.ceil(rest(probe) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -555,25 +560,26 @@ function probeWerten(p) {
 }
 function probeEnde(zeit) {
   const p = probe, e = probeWerten(p); probe = null;
-  if (p.vorschau) return geh({ n: 'pzeig', k: p.k, p: { ...e, d: tag() } });
+  if (p.vorschau) return geh({ n: 'pzeig', k: p.k, von: p.von, p: { ...e, d: tag() } });
   LS.set(probeSchlüssel(p.k), null); ereignis(p.k, { t: 'pr', ...e, d: tag(new Date(Math.min(Date.now(), p.z + ein.probe[p.f] * 6e4))) }); geh({ n: 'pab', k: p.k, zeit });
 }
 // Ist die Zeit bei geschlossener App abgelaufen, gilt die Probe so, wie sie war, als abgegeben.
 function probenAblauf() { for (const k of ICH) { const roh = LS.get(probeSchlüssel(k), null); if (roh && !rest(roh)) { const p = probeLiegt(k), alt = akt; const e = probeWerten(p); akt = alt; if (probe?.k === k) probe = null; LS.set(probeSchlüssel(k), null); ereignis(k, { t: 'pr', ...e, d: tag(new Date(p.z + ein.probe[p.f] * 6e4)) }); } } }
 setInterval(() => { if (sicht.n !== 'probe' || !probe) return; if (!rest(probe)) return probeEnde(true); const el = document.getElementById('uhr'); if (el) { el.textContent = restzeit(); el.classList.toggle('knapp', rest(probe) < 3e5); } }, 1000);
-const probeTermin = k => { const l = stand(k).pr?.at(-1); return l ? spaeter(l.d, ein.probe.tage) : tag(); };
-const probeFach = k => stand(k).prf || (stand(k).pr?.at(-1)?.f === 'm' ? 'd' : 'm');
+// Mathe und Deutsch stehen gleichzeitig bereit, der Abstand zählt je Fach.
+const probeTermin = (k, f) => { const l = stand(k).pr?.findLast(x => x.f === f); return l ? spaeter(l.d, ein.probe.tage) : tag(); };
+const probeDa = (k, f) => !!stand(k).prf?.includes(f) || probeTermin(k, f) <= tag();
+const zielTest = k => `Aufnahmetest ${PLAN[k].probe === 'g' ? 'fürs Gymnasium' : 'für die Realschule'}`;
 function probeKarte(k) {
   if (!PLAN[k].probe || (db && !bereit[k])) return '';
-  const p = probeLiegt(k); if (!p && !stand(k).prf && probeTermin(k) > tag()) return '';
-  const f = p ? p.f : probeFach(k);
-  return `<div class="karte probek"><h2>Übungsprobe ${FACH[f]}</h2>${p ? `<p>Deine Probe läuft noch. Du hast noch ${zahlwort(Math.ceil(rest(p) / 6e4), 'Minute', 'Minuten')}.</p><button class="haupt" data-a="pzurück">Weitermachen</button>` : `<p>${ein.probe[f]} Minuten wie in einer echten Probe. Such dir dafür eine ruhige Zeit aus.</p><button class="haupt" data-a="pinfo" data-v="${f}">Ansehen</button>`}</div>\n`;
+  const p = probeLiegt(k), F = ['m', 'd']; if (!p && !F.some(f => probeDa(k, f))) return '';
+  return `<div class="karte probek"><h2>Üben für den ${zielTest(k)}</h2>${p ? `<p>Deine Übungsprobe ${FACH[p.f]} läuft noch. Du hast noch ${zahlwort(Math.ceil(rest(p) / 6e4), 'Minute', 'Minuten')}.</p><button class="haupt" data-a="pzurück">Weitermachen</button>` : `<p>Diese Übungsproben sind so ähnlich wie der echte Test. Such dir dafür eine ruhige Zeit aus.</p><div class="pwahl">${F.map(f => probeDa(k, f) ? `<button class="haupt" data-a="pinfo" data-v="${f}">${FACH[f]}<small>${ein.probe[f]} Minuten</small></button>` : `<p>${FACH[f]} hast du geschafft. Die nächste Probe kommt am ${datum(probeTermin(k, f))}.</p>`).join('')}</div>`}</div>\n`;
 }
 const auswertung = p => `<div class="pwert"><p class="pzahl"><b>${p.g} von 30 Punkten</b> in ${zahlwort(p.m, 'Minute', 'Minuten')}, erlaubt waren ${ein.probe[p.f]}</p>${Object.entries(p.b).map(([n, [x, y]]) => `<div class="pber"><span>${n}</span><div class="anteil"><i style="width:${x * 100 / y}%;background:#2c8a4b"></i></div><b>${x} von ${y}</b></div>`).join('')}<ol>${p.a.map(([q, e, l, n, m, t]) => `<li class="${n === m ? 'gut' : n ? 'halb' : 'nein'}"><span>${t ? `<small>Text „${t}“</small>` : ''}${q}</span><span>Antwort: <b>${esc(e) || 'keine'}</b></span>${n === m ? '' : `<span>Richtig: <b>${esc(l)}</b></span>`}<small>${n} von ${zahlwort(m, 'Punkt', 'Punkten')}</small></li>`).join('')}</ol></div>`;
 function probenTeil(k) {
-  const l = [...(stand(k).pr || [])].reverse(), t = probeTermin(k), frei = stand(k).prf, f = probeFach(k);
-  return `<h2>Übungsproben</h2><p>Niveau ${PLAN[k].probe === 'g' ? 'Gymnasium' : 'Realschule'}, nach dem Vorbild des Probeunterrichts. ${frei || t <= tag() ? `Eine Probe in ${FACH[f]} steht gerade bereit.` : `Die nächste Probe in ${FACH[f]} erscheint am ${datum(t)}.`} Das Kind sieht nach dem Abgeben kein Ergebnis, die Auswertung steht nur hier. Falsche Aufgaben kommen später im Fehlertraining wieder dran. Einen Aufsatz kann die App nicht bewerten, der fehlt deshalb.</p>
-<div class="schrank">${['m', 'd'].map(x => `<button data-a="pfrei" data-v="${x}" ${frei === x || (f === x && t <= tag()) ? 'disabled' : ''}>${FACH[x]} jetzt freigeben</button>`).join('')}${['m', 'd'].map(x => `<button data-a="pinfo" data-v="${x}">Vorschau ${FACH[x]}</button>`).join('')}</div>
+  const l = [...(stand(k).pr || [])].reverse(), F = ['m', 'd'];
+  return `<h2>Übungsproben</h2><p>Übung für den ${zielTest(k)}, nach dem Vorbild des Probeunterrichts. ${F.map(f => probeDa(k, f) ? `${FACH[f]} steht gerade bereit.` : `Die nächste Probe in ${FACH[f]} erscheint am ${datum(probeTermin(k, f))}.`).join(' ')} Das Kind sieht nach dem Abgeben kein Ergebnis, die Auswertung steht nur hier. Falsche Aufgaben kommen später im Fehlertraining wieder dran. Einen Aufsatz kann die App nicht bewerten, der fehlt deshalb.</p>
+<div class="schrank">${['m', 'd'].map(x => `<button data-a="pfrei" data-v="${x}" ${probeDa(k, x) ? 'disabled' : ''}>${FACH[x]} jetzt freigeben</button>`).join('')}${['m', 'd'].map(x => `<button data-a="pinfo" data-v="${x}">Vorschau ${FACH[x]}</button>`).join('')}</div>
 ${l.length ? l.map(p => `<details class="pd"><summary>${datum(p.d)}, ${FACH[p.f]}: ${p.g} von 30 Punkten</summary>${auswertung(p)}</details>`).join('') : '<p>Noch keine Probe abgegeben.</p>'}`;
 }
 // Probeunterricht Gymnasium und Realschule in Bayern: 1. bis 3. Juni 2027. Nur für Eltern sichtbar.
@@ -625,11 +631,11 @@ const TU = {
   tile(v) { akt.ein.push(+v); zeichne(); }, 'zurück'(v) { akt.ein.splice(+v, 1); zeichne(); },
   blitz() { const m = akt; akt.phase = 'zeigen'; zeichne(); setTimeout(() => { if (akt !== m || akt.phase !== 'zeigen') return; akt.phase = 'tippen'; zeichne(); document.getElementById('blitz')?.focus(); }, akt.st.ms); },
   pinfo(v) { geh({ n: 'pstart', k: sicht.k, f: v, von: sicht.n }); },
-  plos() { probeStart(sicht.k, sicht.f, sicht.von === 'eltern' || !!db?.rolle?.admin); }, 'pzurück'() { const p = probeLiegt(sicht.k); if (p && rest(p)) probeAuf(p); else geh({ n: 'kind', k: sicht.k }); },
+  plos() { probeStart(sicht.k, sicht.f, sicht.von === 'eltern' || !!db?.rolle?.admin, sicht.von); }, 'pzurück'() { const p = probeLiegt(sicht.k); if (p && rest(p)) probeAuf(p); else geh({ n: 'kind', k: sicht.k }); },
   pgeh(v) { const n = probe.i + +v; if (n < 0) return; if (n >= probe.l.length) { sicht.ab = true; zeichne(); return; } TU.pnr(n); },
   pnr(v) { probe.i = +v; probeFrage(); sicht.ab = false; zeichne(); scrollTo(0, 0); }, pabgeben() { probeEnde(); },
-  pweg() { const k = probe.k; if (probe.vorschau) { probe = null; akt = null; TU.tab(k); } else geh({ n: 'kind', k }); },
-  pfrei(v) { ereignis(sicht.k, { t: 'set', f: 'prf', v }); zeichne(); },
+  pweg() { const k = probe.k; if (probe.vorschau) { const { f, von } = probe; probe = null; akt = null; geh({ n: 'pstart', k, f, von }); } else geh({ n: 'kind', k }); },
+  pfrei(v) { ereignis(sicht.k, { t: 'set', f: 'prf', v: (stand(sicht.k).prf || '') + v }); zeichne(); },
   konto(v) { geh({ n: 'konto', id: v, k: sicht.k || (sicht.n === 'spiel' ? it().kid : sicht.kids?.[0]) || ICH.find(k => PLAN[k].konto === v), von: sicht.n }); }, weiterspielen() { geh({ n: 'spiel' }); }, punkte(v) { geh({ n: 'punkte', id: v || sicht.id || KONTEN[0] }); },
   buche(v) { const [n, w] = v.split('|'); buche(+n, w); }, storno(v) { const id = sicht.id, c = konten[id]; konto(id, { ...c, buch: c.buch.filter(b => b.i !== v) }); sicht.info = 'Buchung ist rückgängig gemacht.'; zeichne(); },
   loese(v) { const b = ein.konten[sicht.id].belohnungen.find(x => x.t === v); if (sicht.sicher !== v) { sicht.sicher = v; zeichne(); return; } sicht.sicher = null; buche(-b.p, `Eingelöst: ${b.t}`); },

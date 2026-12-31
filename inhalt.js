@@ -683,6 +683,45 @@ const SACH3 = [
  r => { const h = ri(r, 2, 4), v = ri(r, 14, 18), p = ri(r, 9, 17), t = h * v * 2, ges = t + p; return { story: `Familie Berger macht eine Radtour. Am Vormittag und am Nachmittag fährt sie jeweils ${h} Stunden und schafft ${v} km pro Stunde. Nach dem Abendessen fährt sie noch ${p} km.`, frage: 'Wie viele Kilometer fährt sie an diesem Tag?', s: [['Wie viele Kilometer fährt sie am Vormittag?', h * v, 'km', `${h} · ${v}`], ['Wie viele Kilometer sind es am Vormittag und Nachmittag zusammen?', t, 'km', `2 · ${h * v}`], ['Wie viele Kilometer sind es am ganzen Tag?', ges, 'km', `${t} + ${p}`]], satz: x => `Familie Berger fährt an diesem Tag ${x} km.`, fs: x => [`Familie Berger fährt ${x} Stunden.`, `Am Vormittag fährt sie ${x} km.`] }; }
 ];
 
+/* ---------- Vorrat: aus diesen Listen kommen die festen Aufgaben, nachschub.js füllt sie auf ---------- */
+const LISTE = { rs: RS, blitz: BLITZ, diktat: DIKTAT, gross: GROSS, zeichen: ZEICHEN, satz: SATZ, wort: WORT, form: FORM, silben: SILBEN, lesen: LESEN, sach: [SACH, SACH2, SACH3], lesen2: SAETZE1 };
+const POOL = {};
+for (const s in LISTE) POOL[s] = l => LISTE[s][l - 1];
+POOL.lesen = l => l > 1 ? LESEN[l - 1].concat(LESEN[l - 2]) : LESEN[0];
+// Jede Stufe nimmt die Fragen der Nachbarstufe dazu, damit in einer Runde keine doppelt kommt.
+for (const id in HSU) { LISTE[id] = HSU[id].f; POOL[id] = l => { const f = HSU[id].f; return l === 1 ? [...f[0], ...f[1]] : l === 2 ? [...f[1], ...f[0], ...f[2]] : [...f[2], ...f[1]]; }; }
+// Sachaufgaben als Text: Zahlen | Geschichte | Frage | Rechenschritte | Einheit | Antwortsatz | falsch | falsch
+// Zahlen: „n=3..8 p=12..24 t=n*p“. Schritte mit § getrennt, vor dem Schritt steht mit > was er ausrechnet: „Flaschen am Anfang > {n} · {p} § {t} − {w}“. {1} und {2} sind die Ergebnisse der Schritte davor, {x} im Antwortsatz ist das Ergebnis, {N} ein Name.
+const rechne = t => { let [a, op, b, op2, c] = t.replace(/\u202f/g, '').split(' '); const f = (x, o, y) => o === '·' ? x * y : o === ':' ? x / y : o === '−' ? x - y : x + y; const z = f(+a, op, +b); return op2 ? f(z, op2, +c) : z; };
+function sachtext(z) {
+  const [zahlen, story, frage, schritte, e, satz, ...falsch] = z;
+  const f = r => {
+    const v = { N: one(r, NAMEN) }, ein = t => t.replace(/\{(\w+)\}/g, (_, n) => v[n]);
+    for (const t of zahlen.split(' ')) { const [n, w] = t.split('='), b = w.split('..'); v[n] = b.length > 1 ? ri(r, +b[0], +b[1]) : w.split(/(?=[*+-])/).reduce((a, x) => { const y = x.replace(/^[*+-]/, ''), u = y in v ? v[y] : +y; return x[0] === '*' ? a * u : x[0] === '-' ? a - u : a + u; }, 0); }
+    const S = schritte.split('§').map((t, i) => { const [w, re] = t.includes('>') ? t.split('>').map(x => ein(x.trim())) : ['', ein(t.trim())]; v[i + 1] = rechne(re); return { w, re, z: v[i + 1] }; }), x = S.at(-1).z;
+    const anders = re => { const [a, op, b] = re.split(' '); return ['+', '−', '·'].filter(o => o !== op).slice(0, 2).map(o => `${a} ${o} ${b}`); }, saetze = { satz: y => ein(satz).replace('§x', y), fs: y => falsch.map(t => ein(t).replace('§x', y)) };
+    v.x = '§x'; const g = { story: ein(story), frage: ein(frage), z: x, e, ...saetze };
+    if (S.length === 1) return { ...g, re: S[0].re, fa: anders(S[0].re) };
+    if (S.length === 2) return { ...g, s1: S[0].re, f1: anders(S[0].re), z1: S[0].z, w1: S[0].w, re2: S[1].re };
+    return { ...g, s: S.map((y, i) => [i === 2 ? ein(frage) : y.w.split('/')[0].trim(), y.z, i === 2 ? e : y.w.split('/')[1].trim(), y.re]) };
+  };
+  f.id = story; return f;
+}
+const ALTER = new Map(); let LIEFERUNG = 0; const merkeVorrat = {};
+const wert = x => typeof x === 'string' ? x : typeof x === 'function' ? x.id || String(x) : JSON.stringify(x);
+const kurz = t => { let h = 5381; for (const c of t) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+// Eine Lieferung: { bereich: [Stufe 1, Stufe 2, Stufe 3] } als Text, je Zeile eine Aufgabe im selben Aufbau wie oben. Lesetexte: „# Titel“, Text, dann „? Frage | richtig | falsch | falsch“.
+function nachschub(o) {
+  LIEFERUNG++; for (const k in merkeVorrat) delete merkeVorrat[k];
+  for (const s in o) o[s].forEach((t, i) => {
+    if (!t.trim()) return;
+    const l = s === 'blitz' || s === 'silben' ? t.trim().split(/\s+/) : s === 'diktat' ? t.trim().split('\n').map(x => x.trim()) : s === 'lesen' ? t.trim().split(/^# /m).filter(Boolean).map(x => { const z = x.trim().split('\n').map(y => y.trim()), f = z.filter(y => y[0] === '?').map(y => y.slice(1).split('|').map(w => w.trim())); return [z[0], z.slice(1).filter(y => y[0] !== '?').join(' '), ...f]; }) : s === 'sach' ? lines(t).map(sachtext) : lines(t);
+    for (const x of l) { ALTER.set(wert(x), LIEFERUNG); LISTE[s][i].push(x); }
+  });
+}
+// Alle festen Aufgaben eines Bereichs: v Kennung, k Nummer, b Lieferung (0 = von Anfang an dabei). null = der Bereich erfindet seine Aufgaben immer neu.
+const vorrat = (s, l) => !POOL[s] ? null : merkeVorrat[s + l] ??= (p => p.map((_, k) => { const w = wert(next(p, k)); return { v: kurz(w), k, b: ALTER.get(w) || 0 }; }))(POOL[s](l));
+
 /* ---------- Generatoren ---------- */
 const G = {
  sub(r, l) {
@@ -741,20 +780,20 @@ const G = {
   return [{ ...pick(r, fmt(z), w.map(fmt)), fire: 1, q: 'Tippe das richtige Ergebnis an!', big: q, hint: h, loes: `${q} = ${fmt(z)}` }];
  },
  sach(r, l, k) {
-  if (l === 1) { const s = next(SACH, k)(r); return [{ ...pickAll(r, s.re, s.fa), story: s.story, q: s.frage + ' Welche Rechnung passt?', hint: 'Überlege: Wird es mehr, weniger oder wird gerecht verteilt?', loes: `Es passt ${s.re}.` }, { ...num(s.z, { nach: s.e }), story: s.story, q: 'Rechne aus.', big: s.re + ' =', hint: 'Zerlege die Zahlen in Hunderter, Zehner und Einer und rechne in Schritten.', loes: `${s.re} = ${s.z}` }, { ...pickAll(r, s.satz(s.z), s.fs(s.z)), story: s.story, lang: 1, q: s.frage + ' Welcher Antwortsatz passt?', hint: 'Lies noch einmal genau, wonach gefragt wird.', loes: s.satz(s.z) }]; }
-  if (l === 2) { const s = next(SACH2, k)(r); return [{ ...pickAll(r, s.s1, s.f1), story: s.story, q: s.frage + ' Was rechnest du zuerst?', hint: `Zuerst brauchst du: ${s.w1}.`, loes: `Zuerst ${s.s1}: ${s.w1}.` }, { ...num(s.z1), story: s.story, q: `Rechne aus: ${s.w1}.`, big: s.s1 + ' =', hint: 'Zerlege in Zehner und Einer.', loes: `${s.s1} = ${s.z1}` }, { ...num(s.z, { nach: s.e }), story: s.story, q: s.frage, hint: `Rechne jetzt mit ${s.z1} weiter: ${s.re2}.`, loes: `${s.re2} = ${s.z}` }, { ...pickAll(r, s.satz(s.z), s.fs(s.z)), story: s.story, lang: 1, q: 'Welcher Antwortsatz passt zur Frage?', hint: s.frage, loes: s.satz(s.z) }]; }
-  const s = next(SACH3, k)(r); return [...s.s.map(([q, z, e, re]) => ({ ...num(z, { nach: e }), story: s.story, q, hint: `Rechne ${re}.`, loes: `${re} = ${z}` })), { ...pickAll(r, s.satz(s.s[2][1]), s.fs(s.s[2][1])), story: s.story, lang: 1, q: s.frage + ' Welcher Antwortsatz passt?', hint: 'Lies die Frage noch einmal genau.', loes: s.satz(s.s[2][1]) }];
+  if (l === 1) { const s = next(POOL.sach(1), k)(r); return [{ ...pickAll(r, s.re, s.fa), story: s.story, q: s.frage + ' Welche Rechnung passt?', hint: 'Überlege: Wird es mehr, weniger oder wird gerecht verteilt?', loes: `Es passt ${s.re}.` }, { ...num(s.z, { nach: s.e }), story: s.story, q: 'Rechne aus.', big: s.re + ' =', hint: 'Zerlege die Zahlen in Hunderter, Zehner und Einer und rechne in Schritten.', loes: `${s.re} = ${s.z}` }, { ...pickAll(r, s.satz(s.z), s.fs(s.z)), story: s.story, lang: 1, q: s.frage + ' Welcher Antwortsatz passt?', hint: 'Lies noch einmal genau, wonach gefragt wird.', loes: s.satz(s.z) }]; }
+  if (l === 2) { const s = next(POOL.sach(2), k)(r); return [{ ...pickAll(r, s.s1, s.f1), story: s.story, q: s.frage + ' Was rechnest du zuerst?', hint: `Zuerst brauchst du: ${s.w1}.`, loes: `Zuerst ${s.s1}: ${s.w1}.` }, { ...num(s.z1), story: s.story, q: `Rechne aus: ${s.w1}.`, big: s.s1 + ' =', hint: 'Zerlege in Zehner und Einer.', loes: `${s.s1} = ${s.z1}` }, { ...num(s.z, { nach: s.e }), story: s.story, q: s.frage, hint: `Rechne jetzt mit ${s.z1} weiter: ${s.re2}.`, loes: `${s.re2} = ${s.z}` }, { ...pickAll(r, s.satz(s.z), s.fs(s.z)), story: s.story, lang: 1, q: 'Welcher Antwortsatz passt zur Frage?', hint: s.frage, loes: s.satz(s.z) }]; }
+  const s = next(POOL.sach(3), k)(r); return [...s.s.map(([q, z, e, re]) => ({ ...num(z, { nach: e }), story: s.story, q, hint: `Rechne ${re}.`, loes: `${re} = ${z}` })), { ...pickAll(r, s.satz(s.s[2][1]), s.fs(s.s[2][1])), story: s.story, lang: 1, q: s.frage + ' Welcher Antwortsatz passt?', hint: 'Lies die Frage noch einmal genau.', loes: s.satz(s.s[2][1]) }];
  },
- rs(r, l, k) { const [w, a, b, h] = next(RS[l - 1], k); return [{ ...pick(r, a, [b]), q: a === '–' || b === '–' ? 'Was gehört in die Lücke? „–“ heißt: nichts.' : 'Was gehört in die Lücke?', big: w.replace('_', '\u2009__\u2009'), hint: h, loes: w.replace('_', a) + '. ' + h }]; },
- blitz(r, l, k) { const w = next(BLITZ[l - 1], k); return [{ t: 'blitz', q: 'Merk dir das Wort. Gleich fliegt es davon!', w, ms: [3500, 3000, 2600][l - 1], hint: 'Schau das Wort noch einmal an. Sprich es in Silben mit.', loes: `So schreibt man es: ${w}` }]; },
- diktat(r, l, k) { const w = next(DIKTAT[l - 1], k); return [{ t: 'blitz', q: 'Merk dir den Satz und schreib ihn auf. Denk an große Anfangsbuchstaben und den Punkt.', w, knopf: 'Satz zeigen', ms: [6000, 7500, 9000][l - 1], hint: 'Schau dir den Satz noch einmal an und verbessere dann.', loes: `So schreibt man es: ${w}` }]; },
- gross(r, l, k) { const s = next(GROSS[l - 1], k)[0]; const w = s.split(' '); return [{ t: 'gross', q: 'Tippe alle Wörter an, die großgeschrieben werden.', w, hint: l === 3 ? 'Auch Verben und Adjektive können zu Nomen werden, zum Beispiel nach „beim“, „zum“, „das“ oder „etwas“.' : 'Groß schreibt man den Satzanfang, Namen und alle Nomen. Vor Nomen passt der, die oder das.', loes: s }]; },
- zeichen(r, l, k) { if (l === 3) { const [a, b, c, h] = next(ZEICHEN[2], k); return [{ ...pick(r, a, [b, c]), lang: 1, q: 'Welcher Satz hat die richtigen Zeichen?', hint: h, loes: a }]; } const [s, h] = next(ZEICHEN[l - 1], k); return [{ t: 'zeichen', q: 'Setze fehlende Kommas zwischen die Wörter und wähle das Satzzeichen am Ende.', s, hint: h, loes: s }]; },
- satz(r, l, k) { const t = next(SATZ[l - 1], k); let m; do m = mix(r, t); while (m.join() === t.join()); return [{ t: 'order', q: 'Baue einen richtigen Satz.', tiles: m, a: t.join(' '), sep: ' ', hint: `Der Satz beginnt mit „${t[0]}“. Das letzte Teil endet mit dem Punkt.`, loes: t.join(' ') }]; },
- wort(r, l, k) { const [w, a, b, c, bsp] = next(WORT[l - 1], k); return [{ ...pick(r, a, [b, c]), lang: 1, q: 'Was bedeutet das Wort?', big: w, hint: `Im Satz: ${bsp}`, loes: `${w}: ${a}` }]; },
- lesen(r, l, k) { const pool = l > 1 ? LESEN[l - 1].concat(LESEN[l - 2]) : LESEN[0], [ti, tx, ...f] = next(pool, k); return f.map(([q, a, ...w]) => ({ ...pick(r, a, w), lang: 1, titel: ti, story: tx, q, hint: 'Suche die Stelle im Text und lies sie noch einmal langsam.', loes: a })); },
- form(r, l, k) { const [q, a, b, c, h] = next(FORM[l - 1], k); return [{ ...pick(r, a, [b, c]), q, hint: h, loes: `${a}. ${h}` }]; },
- silben(r, l, k) { const w = next(SILBEN[l - 1], k); return [{ t: 'silben', q: 'Trenne das Wort in Silben. Tippe zwischen die Buchstaben.', w, hint: `Klatsche mit: Es sind ${w.split('-').length} Silben.`, loes: w }]; },
+ rs(r, l, k) { const [w, a, b, h] = next(POOL.rs(l), k); return [{ ...pick(r, a, [b]), q: a === '–' || b === '–' ? 'Was gehört in die Lücke? „–“ heißt: nichts.' : 'Was gehört in die Lücke?', big: w.replace('_', '\u2009__\u2009'), hint: h, loes: w.replace('_', a) + '. ' + h }]; },
+ blitz(r, l, k) { const w = next(POOL.blitz(l), k); return [{ t: 'blitz', q: 'Merk dir das Wort. Gleich fliegt es davon!', w, ms: [3500, 3000, 2600][l - 1], hint: 'Schau das Wort noch einmal an. Sprich es in Silben mit.', loes: `So schreibt man es: ${w}` }]; },
+ diktat(r, l, k) { const w = next(POOL.diktat(l), k); return [{ t: 'blitz', q: 'Merk dir den Satz und schreib ihn auf. Denk an große Anfangsbuchstaben und den Punkt.', w, knopf: 'Satz zeigen', ms: [6000, 7500, 9000][l - 1], hint: 'Schau dir den Satz noch einmal an und verbessere dann.', loes: `So schreibt man es: ${w}` }]; },
+ gross(r, l, k) { const s = next(POOL.gross(l), k)[0]; const w = s.split(' '); return [{ t: 'gross', q: 'Tippe alle Wörter an, die großgeschrieben werden.', w, hint: l === 3 ? 'Auch Verben und Adjektive können zu Nomen werden, zum Beispiel nach „beim“, „zum“, „das“ oder „etwas“.' : 'Groß schreibt man den Satzanfang, Namen und alle Nomen. Vor Nomen passt der, die oder das.', loes: s }]; },
+ zeichen(r, l, k) { if (l === 3) { const [a, b, c, h] = next(POOL.zeichen(3), k); return [{ ...pick(r, a, [b, c]), lang: 1, q: 'Welcher Satz hat die richtigen Zeichen?', hint: h, loes: a }]; } const [s, h] = next(POOL.zeichen(l), k); return [{ t: 'zeichen', q: 'Setze fehlende Kommas zwischen die Wörter und wähle das Satzzeichen am Ende.', s, hint: h, loes: s }]; },
+ satz(r, l, k) { const t = next(POOL.satz(l), k); let m; do m = mix(r, t); while (m.join() === t.join()); return [{ t: 'order', q: 'Baue einen richtigen Satz.', tiles: m, a: t.join(' '), sep: ' ', hint: `Der Satz beginnt mit „${t[0]}“. Das letzte Teil endet mit dem Punkt.`, loes: t.join(' ') }]; },
+ wort(r, l, k) { const [w, a, b, c, bsp] = next(POOL.wort(l), k); return [{ ...pick(r, a, [b, c]), lang: 1, q: 'Was bedeutet das Wort?', big: w, hint: `Im Satz: ${bsp}`, loes: `${w}: ${a}` }]; },
+ lesen(r, l, k) { const [ti, tx, ...f] = next(POOL.lesen(l), k); return f.map(([q, a, ...w]) => ({ ...pick(r, a, w), lang: 1, titel: ti, story: tx, q, hint: 'Suche die Stelle im Text und lies sie noch einmal langsam.', loes: a })); },
+ form(r, l, k) { const [q, a, b, c, h] = next(POOL.form(l), k); return [{ ...pick(r, a, [b, c]), q, hint: h, loes: `${a}. ${h}` }]; },
+ silben(r, l, k) { const w = next(POOL.silben(l), k); return [{ t: 'silben', q: 'Trenne das Wort in Silben. Tippe zwischen die Buchstaben.', w, hint: `Klatsche mit: Es sind ${w.split('-').length} Silben.`, loes: w }]; },
 
  // 1. Klasse
  anlaut(r, l, k) {
@@ -782,7 +821,7 @@ const G = {
   const taub = { K: 'G', G: 'K', B: 'P', P: 'B', Z: 'S', S: 'Z', T: 'D', D: 'T', F: 'V', V: 'F' };
   return [{ ...pick(r, a, (l === 1 ? 'OHNMRBFSLKTPG' : 'aeiou').split('').filter(y => y !== a && y !== taub[a]), l === 1 ? 3 : 4), pic: x.p, big: x.w.slice(0, i) + '_' + x.w.slice(i + 1), q: 'Welcher Buchstabe fehlt?', say: `${x.w}. Welcher Buchstabe fehlt bei ${x.w}?`, wort: x.w, hint: 'Sprich das Wort ganz langsam.', loes: x.w }];
  },
- lesen2(r, l, k) { const [s, a, b, c] = next(SAETZE1[l - 1], k); return [{ ...pick(r, a, [b, c]), bild: 1, big: s, q: 'Lies den Satz. Welches Bild passt?', say: 'Lies den Satz. Welches Bild passt?', hint: 'Lies Wort für Wort. Zeig mit dem Finger mit.', loes: s }]; },
+ lesen2(r, l, k) { const [s, a, b, c] = next(POOL.lesen2(l), k); return [{ ...pick(r, a, [b, c]), bild: 1, big: s, q: 'Lies den Satz. Welches Bild passt?', say: 'Lies den Satz. Welches Bild passt?', hint: 'Lies Wort für Wort. Zeig mit dem Finger mit.', loes: s }]; },
  menge(r, l) { const n = l === 1 ? ri(r, 3, 10) : l === 2 ? ri(r, 8, 20) : ri(r, 11, 20); return [{ ...pick(r, n, near(r, n, [-2, -1, 1, 2])), punkte: n, q: 'Wie viele Bälle sind es?', hint: 'Eine halbe Reihe hat 5 Bälle. Eine ganze Reihe hat 10.', loes: `Es sind ${n}.` }]; },
  plus(r, l) { let a, b; if (l === 1) { a = ri(r, 1, 8); b = ri(r, 1, 10 - a); } else if (l === 2) { a = ri(r, 11, 17); b = ri(r, 1, 20 - a); } else { a = ri(r, 4, 9); b = ri(r, 11 - a, 9); } const z = a + b; return [{ ...pick(r, z, near(r, z, [-2, -1, 1, 2])), fire: 1, big: `${a} + ${b}`, q: 'Tippe das richtige Ergebnis an!', say: `Wie viel ist ${a} plus ${b}?`, bilder: [a, b], hint: l === 3 ? `Erst bis zur 10: ${a} + ${10 - a}, dann noch ${b - (10 - a)}.` : 'Zähle die Bälle zusammen.', loes: `${a} + ${b} = ${z}` }]; },
  minus(r, l) { let a, b; if (l === 1) { a = ri(r, 3, 10); b = ri(r, 1, a - 1); } else if (l === 2) { a = ri(r, 12, 19); b = ri(r, 1, a - 10); } else { a = ri(r, 11, 18); b = ri(r, a - 9, 9); } const z = a - b; return [{ ...pick(r, z, near(r, z, [-2, -1, 1, 2])), fire: 1, big: `${a} − ${b}`, q: 'Tippe das richtige Ergebnis an!', say: `Wie viel ist ${a} minus ${b}?`, bilder: [a, -b], hint: l === 3 ? `Erst bis zur 10: ${a} − ${a - 10}, dann noch ${b - (a - 10)} weg.` : 'Die durchgestrichenen Bälle gehen weg.', loes: `${a} − ${b} = ${z}` }]; },
@@ -795,8 +834,7 @@ const G = {
  }
 };
 
-// Jede Stufe nimmt die Fragen der Nachbarstufe dazu, damit in einer Runde keine doppelt kommt.
-for (const id in HSU) G[id] = (r, l, k) => { const f = HSU[id].f, [q, a, b, c, h, tipp] = next(l === 1 ? [...f[0], ...f[1]] : l === 2 ? [...f[1], ...f[0], ...f[2]] : [...f[2], ...f[1]], k); return [{ ...pick(r, a, [b, c]), lang: 1, q, hint: tipp || 'Lies die Frage noch einmal genau. Was weißt du sicher?', loes: `${a}. ${h}` }]; };
+for (const id in HSU) G[id] = (r, l, k) => { const [q, a, b, c, h, tipp] = next(POOL[id](l), k); return [{ ...pick(r, a, [b, c]), lang: 1, q, hint: tipp || 'Lies die Frage noch einmal genau. Was weißt du sicher?', loes: `${a}. ${h}` }]; };
 
 // Bereiche: Name | Fach | Spielname
 const B = {};
@@ -846,6 +884,6 @@ for (const k of (typeof KINDER === 'undefined' ? [] : KINDER)) {
  if (k.klasse === 4) { for (const id in HSU) PLAN[k.id].s[id] = { g: 1, l: k.hsuStufe || 1 }; PLAN[k.id].s.pm = PLAN[k.id].s.pd = { g: 0, l: 1 }; }
 }
 
-const api = { HSU, G, rng, gen: it => G[it.s](rng(it.seed), it.l, it.k, it.seed), B, PLAN, fmt, bank: { RS, BLITZ, DIKTAT, GROSS, ZEICHEN, SATZ, WORT, FORM, SILBEN, LESEN, BILD } };
+const api = { HSU, G, rng, nachschub, vorrat, gen: it => G[it.s](rng(it.seed), it.l, (it.v && vorrat(it.s, it.l)?.find(x => x.v === it.v)?.k) ?? it.k, it.seed), B, PLAN, fmt, bank: { RS, BLITZ, DIKTAT, GROSS, ZEICHEN, SATZ, WORT, FORM, SILBEN, LESEN, BILD } };
 if (typeof module !== 'undefined') module.exports = api; else root.Inhalt = api;
 })(this);
