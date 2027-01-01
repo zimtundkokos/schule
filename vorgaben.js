@@ -24,8 +24,7 @@ const VORGABEN = {
         { t: 'Running Sushi', p: 200, b: '🍣', bild: 'sushi' },
         { t: 'Klettergarten', p: 235, b: '🧗', bild: 'klettern' },
         { t: 'Go-Kart', p: 270, b: '🏎️', bild: 'gokart' },
-        { t: 'Therme Erding', p: 470, b: '🏊', bild: 'therme' },
-        { t: 'Europa-Park + Übernachtung', p: 2000, b: '🎢', bild: 'freizeitpark' }
+        { t: 'Therme Erding', p: 470, b: '🏊', bild: 'therme' }
       ]
     },
     solo: { start: 0, figuren: ['bild/figur3'], belohnungen: [] }
